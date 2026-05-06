@@ -5,6 +5,8 @@ services:
     buildCommand: pip install -e .
     startCommand: python -m invoicely_mcp
     envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
       - key: AUTH_SERVER_URL
         sync: false
       - key: MCP_RESOURCE_URL
