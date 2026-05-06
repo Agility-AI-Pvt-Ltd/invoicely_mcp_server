@@ -1,0 +1,27 @@
+[project]
+name = "invoicely-mcp-server"
+version = "1.0.0"
+description = "Python MCP server for Invoicely with OAuth bearer-token validation."
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.28.0",
+  "mcp[cli]>=1.27.0,<2.0.0",
+  "python-dotenv>=1.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+invoicely-mcp = "invoicely_mcp.main:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

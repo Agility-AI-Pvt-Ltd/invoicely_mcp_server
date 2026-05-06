@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: invoicely-mcp
+    runtime: python
+    buildCommand: pip install -e .
+    startCommand: invoicely-mcp
+    envVars:
+      - key: AUTH_SERVER_URL
+        sync: false
+      - key: MCP_RESOURCE_URL
+        sync: false
