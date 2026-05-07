@@ -7,7 +7,13 @@ services:
     envVars:
       - key: PYTHONUNBUFFERED
         value: "1"
-      - key: AUTH_SERVER_URL
+      - key: MCP_TRANSPORT_PATH
+        value: "/"
+      - key: OAUTH_ISSUER_URL
         sync: false
       - key: MCP_RESOURCE_URL
+        sync: false
+      - key: INVOICE_VERIFY_CODE_URL
+        sync: false
+      - key: INVOICE_APP_URL
         sync: false

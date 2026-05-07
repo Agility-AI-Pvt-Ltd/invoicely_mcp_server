@@ -1,6 +1,6 @@
 # Invoicely MCP Server
 
-A Python HTTP MCP server protected by OAuth bearer tokens. Built with the official MCP Python SDK, it validates tokens through an auth backend's `/introspect` endpoint and exposes invoice and math tools.
+A Python HTTP MCP server protected by OAuth bearer tokens. Built with the official MCP Python SDK, it exposes invoice and math tools and includes the OAuth endpoints Claude custom connectors expect.
 
 ## Tools
 
@@ -15,7 +15,8 @@ A Python HTTP MCP server protected by OAuth bearer tokens. Built with the offici
 ```
 src/invoicely_mcp/
 ├── server.py       # MCP setup and tool registration
-├── auth.py         # Bearer token validation via introspection
+├── oauth_provider.py # OAuth code-entry flow, client registration, and tokens
+├── auth.py         # Legacy bearer token validation via introspection
 ├── config.py       # Environment configuration
 └── tools/
     ├── math_tools.py     # Math tool logic
@@ -36,17 +37,21 @@ pip install -e .
 Configure `.env`:
 
 ```env
-AUTH_SERVER_URL=http://localhost:8080
 MCP_RESOURCE_URL=http://localhost:3000
+OAUTH_ISSUER_URL=http://localhost:3000
+MCP_TRANSPORT_PATH=/
+INVOICE_APP_URL=http://localhost:3000
+INVOICE_VERIFY_CODE_URL=http://localhost:3000/api/mcp/verify-code
+REQUIRED_SCOPES=mcp:tools
 ```
 
-Start the auth backend first, then run the MCP server:
+Start the MCP server:
 
 ```bash
 invoicely-mcp
 ```
 
-The server starts at `http://localhost:3000/mcp`.
+The server starts at `http://localhost:3000`.
 
 ## Deploy on Render
 
@@ -57,8 +62,26 @@ The server starts at `http://localhost:3000/mcp`.
 
 | Variable | Value |
 |----------|-------|
-| `AUTH_SERVER_URL` | URL of your deployed auth backend |
-| `MCP_RESOURCE_URL` | Your Render service URL (e.g. `https://invoicely-mcp.onrender.com`) |
+| `MCP_RESOURCE_URL` | Your MCP service origin/resource identifier, e.g. `https://invoicely-mcp-server.onrender.com` |
+| `OAUTH_ISSUER_URL` | OAuth issuer URL, usually the same value as `MCP_RESOURCE_URL` |
+| `MCP_TRANSPORT_PATH` | MCP transport path. Use `/` for Claude.ai custom connectors configured with the service origin |
+| `INVOICE_APP_URL` | Public invoice web app URL for the MCP code-entry page |
+| `INVOICE_VERIFY_CODE_URL` | Invoice backend endpoint that accepts a pasted verification code |
+| `REQUIRED_SCOPES` | Comma-separated scopes required to connect, usually `mcp:tools` |
+
+When adding this server as a Claude.ai custom connector, use the service origin:
+
+`https://invoicely-mcp-server.onrender.com`
+
+## Claude OAuth Flow
+
+Claude does not call your product `POST /login` endpoint directly. On Connect,
+Claude reads this MCP server's protected-resource metadata, registers itself as
+an OAuth client, then opens this server's `/oauth/login` page.
+
+That page asks for a verification code. The MCP server posts the code to
+`INVOICE_VERIFY_CODE_URL`. If the invoice backend accepts the code, the MCP
+server creates an authorization code and redirects back to Claude.
 
 ## Connecting to Claude Desktop
 
@@ -69,7 +92,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "invoicely": {
       "type": "http",
-      "url": "https://invoicely-mcp.onrender.com/mcp"
+      "url": "https://invoicely-mcp-server.onrender.com"
     }
   }
 }
@@ -77,8 +100,12 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 ## Auth Flow
 
-1. Claude Desktop connects to the MCP server
-2. Server returns `401` — client must obtain a token from the auth backend
-3. Client completes Google OAuth via the auth backend
-4. Client sends requests with a `Bearer` token
-5. Server validates the token via `/introspect` on every request
+1. Claude connects to the MCP server
+2. Server returns `401` with protected-resource metadata
+3. Claude discovers `/.well-known/oauth-authorization-server`
+4. Claude registers through `/register` and opens `/authorize`
+5. The user pastes a verification code into `/oauth/login`
+6. The MCP server verifies the code through the invoice backend
+7. The server redirects back to Claude with an authorization code
+8. Client sends requests with a `Bearer` token
+9. Server validates the token on every request
