@@ -1,6 +1,6 @@
 # Invoicely MCP Server
 
-A Python HTTP MCP server protected by OAuth bearer tokens. Built with the official MCP Python SDK, it exposes invoice and math tools and includes the OAuth endpoints Claude custom connectors expect.
+A Python HTTP MCP server with a simple OAuth code-entry flow. Built with the official MCP Python SDK, it exposes invoice and math tools and includes the OAuth endpoints Claude custom connectors expect.
 
 ## Tools
 
@@ -16,7 +16,6 @@ A Python HTTP MCP server protected by OAuth bearer tokens. Built with the offici
 src/invoicely_mcp/
 ├── server.py       # MCP setup and tool registration
 ├── oauth_provider.py # OAuth code-entry flow, client registration, and tokens
-├── auth.py         # Legacy bearer token validation via introspection
 ├── config.py       # Environment configuration
 └── tools/
     ├── math_tools.py     # Math tool logic
@@ -40,7 +39,6 @@ Configure `.env`:
 MCP_RESOURCE_URL=http://localhost:3000
 OAUTH_ISSUER_URL=http://localhost:3000
 MCP_TRANSPORT_PATH=/
-INVOICE_APP_URL=http://localhost:3000
 INVOICE_VERIFY_CODE_URL=http://localhost:3000/api/mcp/verify-code
 REQUIRED_SCOPES=mcp:tools
 ```
@@ -65,7 +63,6 @@ The server starts at `http://localhost:3000`.
 | `MCP_RESOURCE_URL` | Your MCP service origin/resource identifier, e.g. `https://invoicely-mcp-server.onrender.com` |
 | `OAUTH_ISSUER_URL` | OAuth issuer URL, usually the same value as `MCP_RESOURCE_URL` |
 | `MCP_TRANSPORT_PATH` | MCP transport path. Use `/` for Claude.ai custom connectors configured with the service origin |
-| `INVOICE_APP_URL` | Public invoice web app URL for the MCP code-entry page |
 | `INVOICE_VERIFY_CODE_URL` | Invoice backend endpoint that accepts a pasted verification code |
 | `REQUIRED_SCOPES` | Comma-separated scopes required to connect, usually `mcp:tools` |
 
@@ -108,4 +105,4 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 6. The MCP server verifies the code through the invoice backend
 7. The server redirects back to Claude with an authorization code
 8. Client sends requests with a `Bearer` token
-9. Server validates the token on every request
+9. Server validates the issued token on every request

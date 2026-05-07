@@ -112,14 +112,12 @@ class InvoicelyOAuthProvider(
         resource_url: str,
         verification_client: InvoiceVerificationClient,
         required_scopes: tuple[str, ...],
-        invoice_app_url: str | None = None,
         authorization_ttl_seconds: int = 600,
         access_token_ttl_seconds: int = 3600,
         refresh_token_ttl_seconds: int = 60 * 60 * 24 * 30,
     ) -> None:
         self.issuer_url = issuer_url.rstrip("/")
         self.resource_url = resource_url.rstrip("/")
-        self.invoice_app_url = invoice_app_url.rstrip("/") if invoice_app_url else None
         self.verification_client = verification_client
         self.required_scopes = required_scopes
         self.authorization_ttl_seconds = authorization_ttl_seconds
@@ -382,13 +380,6 @@ class InvoicelyOAuthProvider(
     def _render_code_page(self, *, request_id: str, error: str | None = None) -> HTMLResponse:
         escaped_request_id = escape(request_id, quote=True)
         escaped_error = escape(error) if error else ""
-        invoice_link = (
-            f'<a href="{escape(self.invoice_app_url)}" target="_blank" rel="noreferrer">'
-            "Open Invoicely"
-            "</a>"
-            if self.invoice_app_url
-            else ""
-        )
         error_html = f'<div class="error">{escaped_error}</div>' if escaped_error else ""
         return HTMLResponse(
             f"""<!doctype html>
@@ -486,11 +477,6 @@ class InvoicelyOAuthProvider(
       margin-bottom: 18px;
       line-height: 1.4;
     }}
-    .footer {{
-      margin-top: 18px;
-      font-size: 14px;
-    }}
-    a {{ color: var(--accent-dark); font-weight: 700; }}
   </style>
 </head>
 <body>
@@ -504,7 +490,6 @@ class InvoicelyOAuthProvider(
       <input id="code" name="code" type="text" placeholder="12345" required autofocus>
       <button type="submit">Verify and continue</button>
     </form>
-    <div class="footer">{invoice_link}</div>
   </main>
 </body>
 </html>"""

@@ -32,7 +32,6 @@ class InvoicelyMcpServer:
                 self.config.invoice_verify_code_url
             ),
             required_scopes=self.config.required_scopes,
-            invoice_app_url=self.config.invoice_app_url,
         )
         self.mcp = self._build_mcp()
         self._register_oauth_routes()
@@ -55,11 +54,6 @@ class InvoicelyMcpServer:
             auth=AuthSettings(
                 issuer_url=AnyHttpUrl(self.config.issuer_url),
                 resource_server_url=AnyHttpUrl(self.config.resource_url),
-                service_documentation_url=(
-                    AnyHttpUrl(self.config.service_documentation_url)
-                    if self.config.service_documentation_url
-                    else None
-                ),
                 client_registration_options=ClientRegistrationOptions(
                     enabled=True,
                     valid_scopes=list(self.config.required_scopes),

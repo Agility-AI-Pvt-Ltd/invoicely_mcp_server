@@ -1,7 +1,7 @@
 [project]
 name = "invoicely-mcp-server"
 version = "1.0.0"
-description = "Python MCP server for Invoicely with OAuth bearer-token validation."
+description = "Python MCP server for Invoicely with a code-based OAuth connect flow."
 requires-python = ">=3.11"
 dependencies = [
   "httpx>=0.28.0",
