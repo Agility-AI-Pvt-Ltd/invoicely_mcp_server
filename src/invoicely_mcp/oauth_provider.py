@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from html import escape
 import secrets
 import time
@@ -28,7 +29,10 @@ class VerifiedCodeIdentity:
     """Identity returned by the invoice app after code verification."""
 
     subject: str
+    organization_id: str
     email: str | None
+    backend_access_token: str
+    backend_access_token_expires_at: int | None
 
 
 @dataclass(frozen=True)
@@ -44,21 +48,30 @@ class InvoicelyAuthorizationCode(AuthorizationCode):
     """Authorization code tied to a verified invoice-app identity."""
 
     user_id: str
+    organization_id: str
     email: str | None
+    backend_access_token: str
+    backend_access_token_expires_at: int | None
 
 
 class InvoicelyRefreshToken(RefreshToken):
     """Refresh token tied to a verified invoice-app identity."""
 
     user_id: str
+    organization_id: str
     email: str | None
+    backend_access_token: str
+    backend_access_token_expires_at: int | None
 
 
 class InvoicelyAccessToken(AccessToken):
     """Access token tied to a verified invoice-app identity."""
 
     user_id: str
+    organization_id: str
     email: str | None
+    backend_access_token: str
+    backend_access_token_expires_at: int | None
 
 
 class InvoiceVerificationClient:
@@ -87,13 +100,48 @@ class InvoiceVerificationClient:
             return None
 
         subject = payload.get("subject")
+        organization_id = payload.get("organizationId") or payload.get(
+            "organization_id"
+        )
         email = payload.get("email")
+        backend_access_token = payload.get("backendAccessToken") or payload.get(
+            "backend_access_token"
+        )
+        expires_at_raw = payload.get("expiresAt")
+        expires_in_raw = payload.get("expiresIn") or payload.get("expires_in")
         if not isinstance(subject, str) or not subject:
+            return None
+        if not isinstance(organization_id, str) or not organization_id:
             return None
         if email is not None and not isinstance(email, str):
             return None
+        if (
+            not isinstance(backend_access_token, str)
+            or not backend_access_token
+        ):
+            return None
 
-        return VerifiedCodeIdentity(subject=subject, email=email)
+        backend_access_token_expires_at: int | None = None
+        if isinstance(expires_in_raw, int):
+            backend_access_token_expires_at = int(time.time()) + expires_in_raw
+        elif isinstance(expires_at_raw, str):
+            try:
+                parsed_expires_at = datetime.fromisoformat(
+                    expires_at_raw.replace("Z", "+00:00")
+                )
+                backend_access_token_expires_at = int(
+                    parsed_expires_at.astimezone(timezone.utc).timestamp()
+                )
+            except ValueError:
+                backend_access_token_expires_at = None
+
+        return VerifiedCodeIdentity(
+            subject=subject,
+            organization_id=organization_id,
+            email=email,
+            backend_access_token=backend_access_token,
+            backend_access_token_expires_at=backend_access_token_expires_at,
+        )
 
 
 class InvoicelyOAuthProvider(
@@ -168,14 +216,20 @@ class InvoicelyOAuthProvider(
             client_id=str(client.client_id),
             scopes=authorization_code.scopes,
             user_id=authorization_code.user_id,
+            organization_id=authorization_code.organization_id,
             email=authorization_code.email,
             resource=authorization_code.resource,
+            backend_access_token=authorization_code.backend_access_token,
+            backend_access_token_expires_at=authorization_code.backend_access_token_expires_at,
         )
         refresh_token = self._create_refresh_token(
             client_id=str(client.client_id),
             scopes=authorization_code.scopes,
             user_id=authorization_code.user_id,
+            organization_id=authorization_code.organization_id,
             email=authorization_code.email,
+            backend_access_token=authorization_code.backend_access_token,
+            backend_access_token_expires_at=authorization_code.backend_access_token_expires_at,
         )
         return OAuthToken(
             access_token=access_token.token,
@@ -206,14 +260,20 @@ class InvoicelyOAuthProvider(
             client_id=str(client.client_id),
             scopes=scopes,
             user_id=refresh_token.user_id,
+            organization_id=refresh_token.organization_id,
             email=refresh_token.email,
             resource=self.resource_url,
+            backend_access_token=refresh_token.backend_access_token,
+            backend_access_token_expires_at=refresh_token.backend_access_token_expires_at,
         )
         new_refresh_token = self._create_refresh_token(
             client_id=str(client.client_id),
             scopes=scopes,
             user_id=refresh_token.user_id,
+            organization_id=refresh_token.organization_id,
             email=refresh_token.email,
+            backend_access_token=refresh_token.backend_access_token,
+            backend_access_token_expires_at=refresh_token.backend_access_token_expires_at,
         )
         return OAuthToken(
             access_token=access_token.token,
@@ -284,7 +344,10 @@ class InvoicelyOAuthProvider(
             redirect_uri_provided_explicitly=pending.params.redirect_uri_provided_explicitly,
             resource=resource,
             user_id=identity.subject,
+            organization_id=identity.organization_id,
             email=identity.email,
+            backend_access_token=identity.backend_access_token,
+            backend_access_token_expires_at=identity.backend_access_token_expires_at,
         )
         redirect_url = construct_redirect_uri(
             str(pending.params.redirect_uri),
@@ -307,6 +370,7 @@ class InvoicelyOAuthProvider(
                 "scope": " ".join(access_token.scopes),
                 "client_id": access_token.client_id,
                 "sub": access_token.user_id,
+                "org_id": access_token.organization_id,
                 "email": access_token.email,
                 "exp": access_token.expires_at,
             }
@@ -318,8 +382,11 @@ class InvoicelyOAuthProvider(
         client_id: str,
         scopes: list[str],
         user_id: str,
+        organization_id: str,
         email: str | None,
         resource: str | None,
+        backend_access_token: str,
+        backend_access_token_expires_at: int | None,
     ) -> InvoicelyAccessToken:
         token = secrets.token_urlsafe(48)
         access_token = InvoicelyAccessToken(
@@ -329,7 +396,10 @@ class InvoicelyOAuthProvider(
             expires_at=int(time.time() + self.access_token_ttl_seconds),
             resource=(resource or self.resource_url).rstrip("/"),
             user_id=user_id,
+            organization_id=organization_id,
             email=email,
+            backend_access_token=backend_access_token,
+            backend_access_token_expires_at=backend_access_token_expires_at,
         )
         self._access_tokens[token] = access_token
         return access_token
@@ -340,7 +410,10 @@ class InvoicelyOAuthProvider(
         client_id: str,
         scopes: list[str],
         user_id: str,
+        organization_id: str,
         email: str | None,
+        backend_access_token: str,
+        backend_access_token_expires_at: int | None,
     ) -> InvoicelyRefreshToken:
         token = secrets.token_urlsafe(48)
         refresh_token = InvoicelyRefreshToken(
@@ -349,7 +422,10 @@ class InvoicelyOAuthProvider(
             scopes=scopes,
             expires_at=int(time.time() + self.refresh_token_ttl_seconds),
             user_id=user_id,
+            organization_id=organization_id,
             email=email,
+            backend_access_token=backend_access_token,
+            backend_access_token_expires_at=backend_access_token_expires_at,
         )
         self._refresh_tokens[token] = refresh_token
         return refresh_token
@@ -487,7 +563,7 @@ class InvoicelyOAuthProvider(
     <form method="post" action="/oauth/login">
       <input type="hidden" name="request_id" value="{escaped_request_id}">
       <label for="code">Verification Code</label>
-      <input id="code" name="code" type="text" placeholder="12345" required autofocus>
+      <input id="code" name="code" type="text" placeholder="AB12CD34" required autofocus>
       <button type="submit">Verify and continue</button>
     </form>
   </main>
