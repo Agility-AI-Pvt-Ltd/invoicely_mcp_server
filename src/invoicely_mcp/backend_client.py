@@ -77,6 +77,23 @@ class BackendApiClient:
             authorization=f"Bearer {self._cron_secret}",
         )
 
+    def get_current_session(self) -> dict[str, Any]:
+        """Return the current MCP/backend identity after validating token expiry."""
+
+        access_token = self._get_valid_access_token()
+        backend_expires_at = self._normalize_expiry(
+            access_token.backend_access_token_expires_at
+        ) or self._jwt_exp(access_token.backend_access_token)
+        return {
+            "authenticated": True,
+            "user_id": access_token.user_id,
+            "organization_id": access_token.organization_id,
+            "email": access_token.email,
+            "scopes": list(access_token.scopes),
+            "mcp_access_token_expires_at": access_token.expires_at,
+            "backend_access_token_expires_at": backend_expires_at,
+        }
+
     def _build_url(self, path: str, *, query: dict[str, Any] | None) -> str:
         normalized_path = path if path.startswith("/") else f"/{path}"
         url = f"{self._base_url}{normalized_path}"
@@ -90,6 +107,9 @@ class BackendApiClient:
         return url
 
     def _get_valid_backend_token(self) -> str:
+        return self._get_valid_access_token().backend_access_token
+
+    def _get_valid_access_token(self) -> InvoicelyAccessToken:
         access_token = get_access_token()
         if not isinstance(access_token, InvoicelyAccessToken):
             raise BackendSessionError(
@@ -108,7 +128,7 @@ class BackendApiClient:
                 "Invoicely backend session expired. Generate a new MCP code and reconnect."
             )
 
-        return access_token.backend_access_token
+        return access_token
 
     @staticmethod
     def _decode_response(response: httpx.Response) -> Any:

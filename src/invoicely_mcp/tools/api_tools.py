@@ -36,6 +36,11 @@ class BackendApiTools:
     def __init__(self, client: BackendApiClient) -> None:
         self._client = client
 
+    def auth_whoami(self) -> dict[str, Any]:
+        """Return the authenticated Invoicely MCP user and organization."""
+
+        return self._client.get_current_session()
+
     async def invoice_list(
         self,
         status: InvoiceStatus | None = None,

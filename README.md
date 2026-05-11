@@ -139,6 +139,7 @@ the session expired, the tool asks the user to reconnect and generate a new code
 
 Implemented backend-backed tools:
 
+- Auth: `auth_whoami`
 - Invoice: `invoice_create`, `invoice_get`, `invoice_update`, `invoice_delete`, `invoice_change_status`
 - Customers: `customer_create`
 - Payments: `payment_record`, `payment_link_create`

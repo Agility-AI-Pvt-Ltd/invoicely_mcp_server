@@ -115,6 +115,7 @@ class InvoicelyMcpServer:
         """Register backend API operations as MCP tools."""
 
         tool_names = (
+            "auth_whoami",
             "invoice_list",
             "invoice_create",
             "invoice_get",
