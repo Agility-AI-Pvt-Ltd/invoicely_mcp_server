@@ -9,6 +9,7 @@ A Python HTTP MCP server with a simple OAuth code-entry flow. Built with the off
 | `add` | Add two numbers |
 | `multiply` | Multiply two numbers |
 | `invoice_total` | Calculate invoice total from line items, tax rate, and discount |
+| `invoice_*`, `customer_*`, `payment_*`, `recurring_*`, `report_*`, `storage_*`, `system_*` | Proxy authenticated Invoicely backend API operations |
 
 ## Project Structure
 
@@ -40,6 +41,7 @@ MCP_RESOURCE_URL=http://localhost:3000
 OAUTH_ISSUER_URL=http://localhost:3000
 MCP_TRANSPORT_PATH=/
 INVOICE_VERIFY_CODE_URL=http://localhost:3000/api/mcp/verify-code
+INVOICE_BACKEND_URL=http://localhost:3000
 REQUIRED_SCOPES=mcp:tools
 ```
 
@@ -50,6 +52,12 @@ invoicely-mcp
 ```
 
 The server starts at `http://localhost:3000`.
+
+To run it as a local stdio server for Claude Desktop auto-launch:
+
+```bash
+invoicely-mcp --transport stdio
+```
 
 ## Deploy on Render
 
@@ -64,6 +72,8 @@ The server starts at `http://localhost:3000`.
 | `OAUTH_ISSUER_URL` | OAuth issuer URL, usually the same value as `MCP_RESOURCE_URL` |
 | `MCP_TRANSPORT_PATH` | MCP transport path. Use `/` for Claude.ai custom connectors configured with the service origin |
 | `INVOICE_VERIFY_CODE_URL` | Invoice backend endpoint that accepts a pasted verification code |
+| `INVOICE_BACKEND_URL` | Invoice backend origin used by backend API tools, e.g. `https://your-invoice-app.com` |
+| `CRON_SECRET` | Optional secret for `cron_process_recurring_invoices` |
 | `REQUIRED_SCOPES` | Comma-separated scopes required to connect, usually `mcp:tools` |
 
 When adding this server as a Claude.ai custom connector, use the service origin:
@@ -88,6 +98,19 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 {
   "mcpServers": {
     "invoicely": {
+      "command": "/Users/krishnakumar/Desktop/AGILITY/invoicely/mcp_server/.venv/bin/invoicely-mcp",
+      "args": ["--transport", "stdio"]
+    }
+  }
+}
+```
+
+With this local `command`-based config, Claude Desktop starts the MCP server automatically. If you prefer the deployed HTTP connector instead, use:
+
+```json
+{
+  "mcpServers": {
+    "invoicely": {
       "type": "http",
       "url": "https://invoicely-mcp-server.onrender.com"
     }
@@ -106,3 +129,33 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 7. The server redirects back to Claude with an authorization code
 8. Client sends requests with a `Bearer` token
 9. Server validates the issued token on every request
+
+## Backend API Tools
+
+Backend API tools call the invoice app with the `backendAccessToken` returned by
+`INVOICE_VERIFY_CODE_URL`. Before every backend request, the MCP server checks
+that both the MCP access token and backend access token are still unexpired. If
+the session expired, the tool asks the user to reconnect and generate a new code.
+
+Implemented backend-backed tools:
+
+- Invoice: `invoice_create`, `invoice_get`, `invoice_update`, `invoice_delete`, `invoice_change_status`
+- Customers: `customer_create`
+- Payments: `payment_record`, `payment_link_create`
+- Recurring invoices: `recurring_list`, `recurring_create`, `recurring_get`, `recurring_update`, `recurring_toggle_active`, `recurring_manual_run`, `recurring_delete`
+- Reports and system: `report_gstr1_generate`, `storage_sign_upload_url`, `system_health_check`, `cron_process_recurring_invoices`
+- Communications: `invoice_send_email`, `invoice_send_whatsapp`
+
+Documented tools whose backend routes are not present yet return a clear
+`Backend endpoint is not implemented yet` response from the MCP layer.
+
+## Auth Token Lifetimes
+
+- Claude connect request (`request_id`) expires in `600` seconds (`10` minutes)
+- OAuth authorization code expires in `600` seconds (`10` minutes)
+- MCP access token expires in `3600` seconds (`1` hour)
+- Refresh token expires in `30` days
+
+Note: the pasted verification code is validated by your backend at
+`INVOICE_VERIFY_CODE_URL`. Its lifetime is controlled by the backend, not by
+this MCP server.

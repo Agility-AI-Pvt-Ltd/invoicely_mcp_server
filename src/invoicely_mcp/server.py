@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
 from mcp.server.fastmcp import FastMCP
 from pydantic import AnyHttpUrl, Field
 
+from invoicely_mcp.backend_client import BackendApiClient
 from invoicely_mcp.config import ServerConfig
 from invoicely_mcp.oauth_provider import (
     InvoicelyOAuthProvider,
     InvoiceVerificationClient,
 )
+from invoicely_mcp.tools.api_tools import BackendApiTools
 from invoicely_mcp.tools.invoice_tools import InvoiceLineItem, InvoiceTools, InvoiceTotal
 from invoicely_mcp.tools.math_tools import MathTools
 
@@ -25,6 +27,7 @@ class InvoicelyMcpServer:
         self.config = config or ServerConfig.from_env()
         self._math_tools = MathTools()
         self._invoice_tools = InvoiceTools()
+        self._api_tools = BackendApiTools(BackendApiClient(self.config))
         self._auth_provider = InvoicelyOAuthProvider(
             issuer_url=self.config.issuer_url,
             resource_url=self.config.resource_url,
@@ -36,11 +39,12 @@ class InvoicelyMcpServer:
         self.mcp = self._build_mcp()
         self._register_oauth_routes()
         self._register_tools()
+        self._register_backend_api_tools()
 
-    def run(self) -> None:
-        """Start the server using MCP's Streamable HTTP transport."""
+    def run(self, transport: Literal["stdio", "streamable-http"] = "streamable-http") -> None:
+        """Start the server using the selected MCP transport."""
 
-        self.mcp.run(transport="streamable-http")
+        self.mcp.run(transport=transport)
 
     def _build_mcp(self) -> FastMCP:
         return FastMCP(
@@ -106,3 +110,45 @@ class InvoicelyMcpServer:
                 tax_rate=tax_rate,
                 discount=discount,
             )
+
+    def _register_backend_api_tools(self) -> None:
+        """Register backend API operations as MCP tools."""
+
+        tool_names = (
+            "invoice_list",
+            "invoice_create",
+            "invoice_get",
+            "invoice_update",
+            "invoice_delete",
+            "invoice_change_status",
+            "customer_list",
+            "customer_create",
+            "customer_update",
+            "payment_record",
+            "payment_link_create",
+            "payment_webhook_process",
+            "payment_gateway_config_upsert",
+            "recurring_list",
+            "recurring_create",
+            "recurring_get",
+            "recurring_update",
+            "recurring_toggle_active",
+            "recurring_manual_run",
+            "recurring_delete",
+            "product_list",
+            "product_create",
+            "product_update",
+            "inventory_warehouse_list",
+            "inventory_stock_get",
+            "inventory_movement_record",
+            "inventory_movements_list",
+            "report_gstr1_generate",
+            "report_activity_log_list",
+            "invoice_send_email",
+            "invoice_send_whatsapp",
+            "storage_sign_upload_url",
+            "system_health_check",
+            "cron_process_recurring_invoices",
+        )
+        for tool_name in tool_names:
+            self.mcp.tool()(getattr(self._api_tools, tool_name))

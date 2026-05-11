@@ -124,6 +124,10 @@ class InvoiceVerificationClient:
         backend_access_token_expires_at: int | None = None
         if isinstance(expires_in_raw, int):
             backend_access_token_expires_at = int(time.time()) + expires_in_raw
+        elif isinstance(expires_at_raw, int | float):
+            backend_access_token_expires_at = int(
+                expires_at_raw / 1000 if expires_at_raw > 10_000_000_000 else expires_at_raw
+            )
         elif isinstance(expires_at_raw, str):
             try:
                 parsed_expires_at = datetime.fromisoformat(
