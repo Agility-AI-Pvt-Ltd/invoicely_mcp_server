@@ -63,15 +63,28 @@ class BackendApiTools:
         customerId: str | None = None,
         customerName: str | None = None,
         businessName: str | None = None,
+        organizationName: str | None = None,
         search: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List and search invoices. Use this to retrieve invoices, fetch invoice history,
-        filter invoices by status (DRAFT, SENT, PAID, OVERDUE, etc.), search by invoice number,
-        or filter by customer. This is the primary tool for any invoice listing or invoice query."""
+        """List and search invoices with optional filters.
 
-        resolved_customer_name = _first_non_empty(customerName, businessName)
+        Use this to: retrieve all invoices, filter by status (DRAFT, SENT, PAID, OVERDUE,
+        PARTIALLY_PAID, CANCELLED), search by invoice number, or filter by customer/client name.
+
+        IMPORTANT — parameter semantics:
+        - customerName / businessName / organizationName: the NAME of the CUSTOMER (buyer/client)
+          that was billed. These are all equivalent aliases. Use whichever the user provides.
+          Example: user says "invoices for keshavmahavidyalaya" → pass as customerName.
+        - customerId: the database ID of the customer record.
+        - search: free-text search across invoice number and customer name.
+
+        Do NOT confuse customerName with the logged-in user's own organization — session auth
+        already scopes results to the correct seller organization automatically.
+        """
+
+        resolved_customer_name = _first_non_empty(customerName, businessName, organizationName)
         return await self._client.request(
             "GET",
             "/api/invoices",
@@ -87,26 +100,24 @@ class BackendApiTools:
 
     async def business_invoice_list(
         self,
-        businessName: str,
         status: InvoiceStatus | None = None,
         search: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List all invoices for a business or organization by name.
+        """List ALL invoices belonging to the currently logged-in organization (the seller).
 
-        Use this when asked: "get invoices for business X", "show all invoices for
-        [organization name]", "invoices for my business", "fetch invoices for
-        keshavmahavidyalaya" or any query where a business/organization name is given.
+        Use this ONLY when the user asks for their OWN invoices with no specific customer
+        filter — e.g.: "show all my invoices", "list all invoices", "get all invoices".
 
-        businessName is your organization's name (Organization.name). Because all
-        invoices are already session-scoped to your organization, this returns all
-        your organization's invoices — the name is for context only, not filtering.
+        DO NOT use this tool when the user specifies a customer, client, school, college,
+        or any external party name. In that case the name refers to a CUSTOMER (the buyer),
+        and you MUST use customer_invoice_list or invoice_list with customerName instead.
 
-        To filter by a customer or client name, use customer_invoice_list instead.
+        Example of when NOT to use this tool:
+          "get invoices for keshavmahavidyalaya" → use customer_invoice_list
+          "show invoices for business ABC school" → use customer_invoice_list
         """
-
-        _ = businessName  # org name is enforced by session auth, not a query filter
 
         return await self._client.request(
             "GET",
@@ -124,23 +135,40 @@ class BackendApiTools:
         customerId: str | None = None,
         customerName: str | None = None,
         businessName: str | None = None,
+        organizationName: str | None = None,
         status: InvoiceStatus | None = None,
         search: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List invoices for a specific customer or client by name or ID.
+        """List invoices issued TO a specific customer, client, school, college, or business.
 
-        Use this when asked: "show invoices for customer X", "invoices for client Y",
-        "find invoices billed to [customer name]". Accepts customerId, customerName,
-        or businessName (customer's business name) — all are treated identically.
+        THIS IS THE CORRECT TOOL when the user specifies any external party name — regardless
+        of whether they call it a "customer", "client", "business", "school", "organization",
+        or "company".
+
+        Parameter aliases (all mean the same thing — the BUYER's name):
+        - customerName: the customer's name as stored in the system.
+        - businessName: alias for customerName — use when user says "business name = X".
+        - organizationName: alias for customerName — use when user says "organization = X".
+        - customerId: the customer's database ID (use if you have it).
+
+        Examples that should use this tool:
+          "get all invoices for business name = keshavmahavidyalaya"
+            → customerName="keshavmahavidyalaya"
+          "show invoices for client ABC School"
+            → customerName="ABC School"
+          "invoices for organization Delhi College"
+            → organizationName="Delhi College"
+
+        The filter uses a case-insensitive partial match, so partial names also work.
         """
 
-        resolved_customer_name = _first_non_empty(customerName, businessName)
+        resolved_customer_name = _first_non_empty(customerName, businessName, organizationName)
         if not customerId and not resolved_customer_name:
             return {
                 "error": (
-                    "Provide either customerId, customerName, or businessName "
+                    "Provide either customerId, customerName, businessName, or organizationName "
                     "to list customer invoices."
                 )
             }
