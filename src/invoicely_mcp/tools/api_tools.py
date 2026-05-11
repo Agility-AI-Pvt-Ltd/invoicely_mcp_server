@@ -22,12 +22,6 @@ def _body(**values: Any) -> dict[str, Any]:
     return {key: value for key, value in values.items() if value is not None}
 
 
-def _first_non_empty(*values: str | None) -> str | None:
-    for value in values:
-        if value:
-            return value
-    return None
-
 
 def _missing_backend_endpoint(tool_name: str, expected_route: str) -> dict[str, str]:
     return {
@@ -62,36 +56,32 @@ class BackendApiTools:
         status: InvoiceStatus | None = None,
         customerId: str | None = None,
         customerName: str | None = None,
-        businessName: str | None = None,
-        organizationName: str | None = None,
         search: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
         """List and search invoices with optional filters.
 
-        Use this to: retrieve all invoices, filter by status (DRAFT, SENT, PAID, OVERDUE,
-        PARTIALLY_PAID, CANCELLED), search by invoice number, or filter by customer/client name.
+        The logged-in account has exactly one business/organization. Session auth automatically
+        scopes all results to that organization — no business name needed.
 
-        IMPORTANT — parameter semantics:
-        - customerName / businessName / organizationName: the NAME of the CUSTOMER (buyer/client)
-          that was billed. These are all equivalent aliases. Use whichever the user provides.
-          Example: user says "invoices for keshavmahavidyalaya" → pass as customerName.
-        - customerId: the database ID of the customer record.
+        Parameters:
+        - customerName: name of the CUSTOMER (the buyer/client that was billed).
+          Use this whenever the user mentions a customer, client, school, college, or any
+          external party name. Supports case-insensitive partial matching.
+          Example: "invoices for keshavmahavidyalaya" → customerName="keshavmahavidyalaya"
+        - customerId: the customer's database ID (use if you have it).
+        - status: filter by invoice status (DRAFT, SENT, PAID, OVERDUE, PARTIALLY_PAID, CANCELLED).
         - search: free-text search across invoice number and customer name.
-
-        Do NOT confuse customerName with the logged-in user's own organization — session auth
-        already scopes results to the correct seller organization automatically.
         """
 
-        resolved_customer_name = _first_non_empty(customerName, businessName, organizationName)
         return await self._client.request(
             "GET",
             "/api/invoices",
             query={
                 "status": status,
                 "customerId": customerId,
-                "customerName": resolved_customer_name,
+                "customerName": customerName,
                 "search": search,
                 "limit": limit,
                 "offset": offset,
@@ -105,18 +95,18 @@ class BackendApiTools:
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List ALL invoices belonging to the currently logged-in organization (the seller).
+        """List ALL invoices for the currently logged-in business (no customer filter).
 
-        Use this ONLY when the user asks for their OWN invoices with no specific customer
-        filter — e.g.: "show all my invoices", "list all invoices", "get all invoices".
+        Each account has exactly one business. Session auth automatically identifies it —
+        no business name parameter is needed or accepted.
 
-        DO NOT use this tool when the user specifies a customer, client, school, college,
-        or any external party name. In that case the name refers to a CUSTOMER (the buyer),
-        and you MUST use customer_invoice_list or invoice_list with customerName instead.
+        Use this ONLY for broad queries with no specific customer:
+          "show all my invoices", "list all invoices", "get all invoices"
 
-        Example of when NOT to use this tool:
-          "get invoices for keshavmahavidyalaya" → use customer_invoice_list
-          "show invoices for business ABC school" → use customer_invoice_list
+        DO NOT use when the user mentions any customer, client, school, college, or
+        external party name — use customer_invoice_list with customerName instead:
+          "get invoices for keshavmahavidyalaya" → customer_invoice_list
+          "invoices for ABC School"              → customer_invoice_list
         """
 
         return await self._client.request(
@@ -134,8 +124,6 @@ class BackendApiTools:
         self,
         customerId: str | None = None,
         customerName: str | None = None,
-        businessName: str | None = None,
-        organizationName: str | None = None,
         status: InvoiceStatus | None = None,
         search: str | None = None,
         limit: int = 50,
@@ -143,34 +131,29 @@ class BackendApiTools:
     ) -> Any:
         """List invoices issued TO a specific customer, client, school, college, or business.
 
-        THIS IS THE CORRECT TOOL when the user specifies any external party name — regardless
-        of whether they call it a "customer", "client", "business", "school", "organization",
-        or "company".
+        Use this whenever the user mentions any external party name — whether they call it
+        a "customer", "client", "business name", "school", "organization", or "company".
+        The logged-in account has one business; session auth handles the seller automatically.
 
-        Parameter aliases (all mean the same thing — the BUYER's name):
-        - customerName: the customer's name as stored in the system.
-        - businessName: alias for customerName — use when user says "business name = X".
-        - organizationName: alias for customerName — use when user says "organization = X".
-        - customerId: the customer's database ID (use if you have it).
+        Parameters:
+        - customerName: the CUSTOMER's name (the buyer). Use this for any of these phrases:
+            "business name = X"       → customerName="X"
+            "for client X"            → customerName="X"
+            "for school X"            → customerName="X"
+            "for organization X"      → customerName="X"
+          Supports case-insensitive partial matching, so short names work too.
+        - customerId: the customer's database ID (preferred if available).
 
-        Examples that should use this tool:
+        Examples:
           "get all invoices for business name = keshavmahavidyalaya"
             → customerName="keshavmahavidyalaya"
-          "show invoices for client ABC School"
+          "show invoices for ABC School"
             → customerName="ABC School"
-          "invoices for organization Delhi College"
-            → organizationName="Delhi College"
-
-        The filter uses a case-insensitive partial match, so partial names also work.
         """
 
-        resolved_customer_name = _first_non_empty(customerName, businessName, organizationName)
-        if not customerId and not resolved_customer_name:
+        if not customerId and not customerName:
             return {
-                "error": (
-                    "Provide either customerId, customerName, businessName, or organizationName "
-                    "to list customer invoices."
-                )
+                "error": "Provide either customerId or customerName to list customer invoices."
             }
 
         return await self._client.request(
