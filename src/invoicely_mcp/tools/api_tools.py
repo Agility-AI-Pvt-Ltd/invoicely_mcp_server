@@ -45,10 +45,21 @@ class BackendApiTools:
         self,
         status: InvoiceStatus | None = None,
         customerId: str | None = None,
+        search: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        return _missing_backend_endpoint("invoice_list", "GET /api/invoices")
+        return await self._client.request(
+            "GET",
+            "/api/invoices",
+            query={
+                "status": status,
+                "customerId": customerId,
+                "search": search,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
 
     async def invoice_create(
         self,
