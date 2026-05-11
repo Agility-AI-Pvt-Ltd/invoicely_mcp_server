@@ -67,7 +67,9 @@ class BackendApiTools:
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List organization invoices, optionally filtering by customer or business name."""
+        """List and search invoices. Use this to retrieve invoices, fetch invoice history,
+        filter invoices by status (DRAFT, SENT, PAID, OVERDUE, etc.), search by invoice number,
+        or filter by customer. This is the primary tool for any invoice listing or invoice query."""
 
         resolved_customer_name = _first_non_empty(customerName, businessName)
         return await self._client.request(
@@ -91,15 +93,17 @@ class BackendApiTools:
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List all invoices issued by the organization identified by businessName.
+        """List all invoices for a business or organization by name.
 
-        businessName is your organization's business name (stored in
-        Organization.name, e.g. 'keshavmahavidyalaya'). It is NOT the
-        customer/client name. Because every API request is already session-scoped
-        to your organization, this simply returns all of your org's invoices.
+        Use this when asked: "get invoices for business X", "show all invoices for
+        [organization name]", "invoices for my business", "fetch invoices for
+        keshavmahavidyalaya" or any query where a business/organization name is given.
 
-        To filter invoices by a specific customer or client name, use
-        customer_invoice_list with customerName instead.
+        businessName is your organization's name (Organization.name). Because all
+        invoices are already session-scoped to your organization, this returns all
+        your organization's invoices — the name is for context only, not filtering.
+
+        To filter by a customer or client name, use customer_invoice_list instead.
         """
 
         _ = businessName  # org name is enforced by session auth, not a query filter
@@ -125,10 +129,11 @@ class BackendApiTools:
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List invoices for a specific customer by ID or name.
+        """List invoices for a specific customer or client by name or ID.
 
-        `customerName` / `businessName` both refer to the customer/client name
-        on the invoice — either term is accepted and treated identically.
+        Use this when asked: "show invoices for customer X", "invoices for client Y",
+        "find invoices billed to [customer name]". Accepts customerId, customerName,
+        or businessName (customer's business name) — all are treated identically.
         """
 
         resolved_customer_name = _first_non_empty(customerName, businessName)
