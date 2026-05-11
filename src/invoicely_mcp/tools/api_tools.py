@@ -61,6 +61,33 @@ class BackendApiTools:
             },
         )
 
+    async def customer_invoice_list(
+        self,
+        customerId: str | None = None,
+        customerName: str | None = None,
+        status: InvoiceStatus | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Any:
+        """List invoices for a specific customer by customer ID or customer name."""
+
+        if not customerId and not customerName:
+            return {
+                "error": "Provide either customerId or customerName to list customer invoices."
+            }
+
+        return await self._client.request(
+            "GET",
+            "/api/invoices",
+            query={
+                "customerId": customerId,
+                "customerName": customerName,
+                "status": status,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
+
     async def invoice_create(
         self,
         invoiceNumber: str,
