@@ -43,10 +43,19 @@ class BackendApiTools:
     def __init__(self, client: BackendApiClient) -> None:
         self._client = client
 
-    def auth_whoami(self) -> dict[str, Any]:
-        """Return the authenticated Invoicely MCP user and organization."""
+    async def auth_whoami(self) -> dict[str, Any]:
+        """Return the authenticated Invoicely MCP user and organization, including business name."""
 
-        return self._client.get_current_session()
+        session = self._client.get_current_session()
+        try:
+            me = await self._client.request("GET", "/api/me")
+            if isinstance(me, dict):
+                session["organization_name"] = me.get("organization", {}).get("name")
+                session["organization"] = me.get("organization")
+                session["user"] = me.get("user")
+        except Exception:
+            pass
+        return session
 
     async def invoice_list(
         self,
@@ -82,13 +91,23 @@ class BackendApiTools:
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List invoices for a business, customer, or client by name."""
+        """List all invoices issued by the organization identified by businessName.
+
+        businessName is your organization's business name (stored in
+        Organization.name, e.g. 'keshavmahavidyalaya'). It is NOT the
+        customer/client name. Because every API request is already session-scoped
+        to your organization, this simply returns all of your org's invoices.
+
+        To filter invoices by a specific customer or client name, use
+        customer_invoice_list with customerName instead.
+        """
+
+        _ = businessName  # org name is enforced by session auth, not a query filter
 
         return await self._client.request(
             "GET",
             "/api/invoices",
             query={
-                "customerName": businessName,
                 "status": status,
                 "search": search,
                 "limit": limit,
@@ -102,10 +121,15 @@ class BackendApiTools:
         customerName: str | None = None,
         businessName: str | None = None,
         status: InvoiceStatus | None = None,
+        search: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List invoices for a specific customer or business by ID or name."""
+        """List invoices for a specific customer by ID or name.
+
+        `customerName` / `businessName` both refer to the customer/client name
+        on the invoice — either term is accepted and treated identically.
+        """
 
         resolved_customer_name = _first_non_empty(customerName, businessName)
         if not customerId and not resolved_customer_name:
@@ -123,6 +147,7 @@ class BackendApiTools:
                 "customerId": customerId,
                 "customerName": resolved_customer_name,
                 "status": status,
+                "search": search,
                 "limit": limit,
                 "offset": offset,
             },
