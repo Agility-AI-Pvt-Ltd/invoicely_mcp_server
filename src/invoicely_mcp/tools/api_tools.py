@@ -22,6 +22,13 @@ def _body(**values: Any) -> dict[str, Any]:
     return {key: value for key, value in values.items() if value is not None}
 
 
+def _first_non_empty(*values: str | None) -> str | None:
+    for value in values:
+        if value:
+            return value
+    return None
+
+
 def _missing_backend_endpoint(tool_name: str, expected_route: str) -> dict[str, str]:
     return {
         "error": "Backend endpoint is not implemented yet.",
@@ -45,16 +52,44 @@ class BackendApiTools:
         self,
         status: InvoiceStatus | None = None,
         customerId: str | None = None,
+        customerName: str | None = None,
+        businessName: str | None = None,
         search: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
+        """List organization invoices, optionally filtering by customer or business name."""
+
+        resolved_customer_name = _first_non_empty(customerName, businessName)
         return await self._client.request(
             "GET",
             "/api/invoices",
             query={
                 "status": status,
                 "customerId": customerId,
+                "customerName": resolved_customer_name,
+                "search": search,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
+
+    async def business_invoice_list(
+        self,
+        businessName: str,
+        status: InvoiceStatus | None = None,
+        search: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Any:
+        """List invoices for a business, customer, or client by name."""
+
+        return await self._client.request(
+            "GET",
+            "/api/invoices",
+            query={
+                "customerName": businessName,
+                "status": status,
                 "search": search,
                 "limit": limit,
                 "offset": offset,
@@ -65,15 +100,20 @@ class BackendApiTools:
         self,
         customerId: str | None = None,
         customerName: str | None = None,
+        businessName: str | None = None,
         status: InvoiceStatus | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List invoices for a specific customer by customer ID or customer name."""
+        """List invoices for a specific customer or business by ID or name."""
 
-        if not customerId and not customerName:
+        resolved_customer_name = _first_non_empty(customerName, businessName)
+        if not customerId and not resolved_customer_name:
             return {
-                "error": "Provide either customerId or customerName to list customer invoices."
+                "error": (
+                    "Provide either customerId, customerName, or businessName "
+                    "to list customer invoices."
+                )
             }
 
         return await self._client.request(
@@ -81,7 +121,7 @@ class BackendApiTools:
             "/api/invoices",
             query={
                 "customerId": customerId,
-                "customerName": customerName,
+                "customerName": resolved_customer_name,
                 "status": status,
                 "limit": limit,
                 "offset": offset,
@@ -164,7 +204,58 @@ class BackendApiTools:
         offset: int = 0,
         search: str | None = None,
     ) -> Any:
-        return _missing_backend_endpoint("customer_list", "GET /api/customers")
+        """List known customers, derived from invoice history until a dedicated backend route exists."""
+
+        batch_size = 100
+        target_count = max(offset, 0) + max(limit, 1)
+        invoice_offset = 0
+        pages_fetched = 0
+        max_pages = 10
+        customer_map: dict[str, dict[str, Any]] = {}
+        has_more_invoices = False
+
+        while len(customer_map) < target_count and pages_fetched < max_pages:
+            response = await self._client.request(
+                "GET",
+                "/api/invoices",
+                query={
+                    "customerName": search,
+                    "limit": batch_size,
+                    "offset": invoice_offset,
+                },
+            )
+
+            invoices = response.get("invoices", []) if isinstance(response, dict) else []
+            for invoice in invoices:
+                customer = invoice.get("customer")
+                if not isinstance(customer, dict):
+                    continue
+                customer_key = str(customer.get("id") or customer.get("name") or "")
+                if customer_key:
+                    customer_map.setdefault(customer_key, customer)
+
+            has_more_invoices = bool(response.get("hasMore")) if isinstance(response, dict) else False
+            if not invoices or not has_more_invoices:
+                break
+
+            invoice_offset += batch_size
+            pages_fetched += 1
+
+        customers = list(customer_map.values())
+        paginated_customers = customers[max(offset, 0) : max(offset, 0) + max(limit, 1)]
+
+        return {
+            "customers": paginated_customers,
+            "total": len(customers),
+            "hasMore": max(offset, 0) + len(paginated_customers) < len(customers)
+            or has_more_invoices,
+            "partial": has_more_invoices,
+            "source": "invoice_history",
+            "note": (
+                "Derived from customers attached to invoices because GET /api/customers "
+                "is not implemented on the backend yet."
+            ),
+        }
 
     async def customer_create(
         self,

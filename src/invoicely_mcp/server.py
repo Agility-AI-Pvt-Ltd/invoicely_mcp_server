@@ -117,6 +117,7 @@ class InvoicelyMcpServer:
         tool_names = (
             "auth_whoami",
             "invoice_list",
+            "business_invoice_list",
             "customer_invoice_list",
             "invoice_create",
             "invoice_get",
