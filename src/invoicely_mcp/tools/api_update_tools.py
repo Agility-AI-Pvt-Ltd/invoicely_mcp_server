@@ -1,0 +1,119 @@
+"""Update backend API MCP tool handlers."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from invoicely_mcp.tools.api_common import (
+    BackendToolBase,
+    InvoiceStatus,
+    RecurringInterval,
+    body_without_none,
+    missing_backend_endpoint,
+)
+
+
+class BackendUpdateTools(BackendToolBase):
+    """Backend API tools that update existing records or configuration."""
+
+    async def invoice_update(
+        self,
+        id: str,
+        invoiceNumber: str | None = None,
+        issueDate: str | None = None,
+        dueDate: str | None = None,
+        customerNameOrId: str | None = None,
+        items: list[dict[str, Any]] | None = None,
+        customerStateCode: str | None = None,
+        notes: str | None = None,
+        placeOfSupply: str | None = None,
+    ) -> Any:
+        return await self._client.request(
+            "PUT",
+            f"/api/invoices/{id}",
+            json_body=body_without_none(
+                invoiceNumber=invoiceNumber,
+                issueDate=issueDate,
+                dueDate=dueDate,
+                customerNameOrId=customerNameOrId,
+                customerStateCode=customerStateCode,
+                items=items,
+                notes=notes,
+                placeOfSupply=placeOfSupply,
+            ),
+        )
+
+    async def invoice_change_status(self, id: str, status: InvoiceStatus) -> Any:
+        return await self._client.request(
+            "PATCH",
+            f"/api/invoices/{id}/status",
+            json_body={"status": status},
+        )
+
+    async def customer_update(
+        self,
+        id: str,
+        name: str | None = None,
+        email: str | None = None,
+        phone: str | None = None,
+        gstin: str | None = None,
+        stateCode: str | None = None,
+        address: str | None = None,
+        isRegistered: bool | None = None,
+    ) -> Any:
+        return missing_backend_endpoint("customer_update", "PATCH /api/customers/[id]")
+
+    async def payment_gateway_config_upsert(
+        self,
+        provider: str,
+        keyId: str,
+        keySecret: str,
+        webhookSecret: str,
+        isActive: bool,
+    ) -> Any:
+        return missing_backend_endpoint(
+            "payment_gateway_config_upsert",
+            "PUT /api/payment-gateway-config",
+        )
+
+    async def recurring_update(
+        self,
+        id: str,
+        customerId: str | None = None,
+        title: str | None = None,
+        interval: RecurringInterval | None = None,
+        nextIssueDate: str | None = None,
+        endDate: str | None = None,
+        dueDays: int | None = None,
+        autoSend: bool | None = None,
+        notes: str | None = None,
+        items: list[dict[str, Any]] | None = None,
+    ) -> Any:
+        return await self._client.request(
+            "PATCH",
+            f"/api/recurring/{id}",
+            json_body=body_without_none(
+                customerId=customerId,
+                title=title,
+                interval=interval,
+                nextIssueDate=nextIssueDate,
+                endDate=endDate,
+                dueDays=dueDays,
+                autoSend=autoSend,
+                notes=notes,
+                items=items,
+            ),
+        )
+
+    async def recurring_toggle_active(self, id: str, active: bool | None = None) -> Any:
+        if active is not None:
+            current = await self.recurring_get(id)
+            if isinstance(current, dict) and current.get("active") is active:
+                return {"id": id, "active": active, "changed": False}
+        result = await self._client.request("POST", f"/api/recurring/{id}/toggle", json_body={})
+        if isinstance(result, dict):
+            return {"id": id, **result, "changed": True}
+        return result
+
+    async def product_update(self, id: str, updates: dict[str, Any]) -> Any:
+        return missing_backend_endpoint("product_update", "PATCH /api/products/[id]")

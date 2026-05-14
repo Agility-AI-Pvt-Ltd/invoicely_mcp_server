@@ -1,0 +1,194 @@
+"""Create/action backend API MCP tool handlers."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from invoicely_mcp.tools.api_common import (
+    BackendToolBase,
+    RecurringInterval,
+    body_without_none,
+    missing_backend_endpoint,
+)
+
+
+class BackendCreateTools(BackendToolBase):
+    """Backend API tools that create records or trigger action routes."""
+
+    async def invoice_create(
+        self,
+        invoiceNumber: str,
+        issueDate: str,
+        dueDate: str,
+        customerNameOrId: str,
+        items: list[dict[str, Any]],
+        customerStateCode: str | None = None,
+        customerEmail: str | None = None,
+        customerPhone: str | None = None,
+        placeOfSupply: str | None = None,
+        notes: str | None = None,
+    ) -> Any:
+        return await self._client.request(
+            "POST",
+            "/api/invoices",
+            json_body=body_without_none(
+                invoiceNumber=invoiceNumber,
+                issueDate=issueDate,
+                dueDate=dueDate,
+                customerNameOrId=customerNameOrId,
+                customerStateCode=customerStateCode,
+                customerEmail=customerEmail,
+                customerPhone=customerPhone,
+                placeOfSupply=placeOfSupply,
+                notes=notes,
+                items=items,
+            ),
+        )
+
+    async def customer_create(
+        self,
+        name: str,
+        stateCode: str,
+        email: str | None = None,
+        phone: str | None = None,
+        gstin: str | None = None,
+        address: str | None = None,
+        isRegistered: bool = False,
+    ) -> Any:
+        return await self._client.request(
+            "POST",
+            "/api/customers",
+            json_body=body_without_none(
+                name=name,
+                stateCode=stateCode,
+                email=email,
+                phone=phone,
+                gstin=gstin,
+                address=address,
+                isRegistered=isRegistered,
+            ),
+        )
+
+    async def payment_record(
+        self,
+        invoiceId: str,
+        amount: float,
+        method: str | None = None,
+        notes: str | None = None,
+    ) -> Any:
+        return await self._client.request(
+            "POST",
+            f"/api/invoices/{invoiceId}/payment",
+            json_body=body_without_none(amount=amount, method=method, notes=notes),
+        )
+
+    async def payment_link_create(self, invoiceId: str) -> Any:
+        return await self._client.request(
+            "POST",
+            f"/api/invoices/{invoiceId}/payment-link",
+            json_body={},
+        )
+
+    async def payment_webhook_process(self, event: str, payload: dict[str, Any]) -> Any:
+        return missing_backend_endpoint(
+            "payment_webhook_process",
+            "POST /api/webhooks/razorpay",
+        )
+
+    async def recurring_create(
+        self,
+        customerId: str,
+        interval: RecurringInterval,
+        nextIssueDate: str,
+        items: list[dict[str, Any]],
+        title: str | None = None,
+        endDate: str | None = None,
+        dueDays: int = 30,
+        autoSend: bool = False,
+        notes: str | None = None,
+    ) -> Any:
+        return await self._client.request(
+            "POST",
+            "/api/recurring",
+            json_body=body_without_none(
+                customerId=customerId,
+                title=title,
+                interval=interval,
+                nextIssueDate=nextIssueDate,
+                endDate=endDate,
+                dueDays=dueDays,
+                autoSend=autoSend,
+                notes=notes,
+                items=items,
+            ),
+        )
+
+    async def recurring_manual_run(self, id: str) -> Any:
+        return await self._client.request("POST", f"/api/recurring/{id}/run", json_body={})
+
+    async def product_create(
+        self,
+        name: str,
+        productKind: str = "GOOD",
+        price: float = 0,
+        description: str | None = None,
+        sku: str | None = None,
+        hsnCode: str | None = None,
+        taxRate: float | None = None,
+        unit: str | None = None,
+        categoryId: str | None = None,
+        imageUrls: list[str] | None = None,
+    ) -> Any:
+        return missing_backend_endpoint("product_create", "POST /api/products")
+
+    async def inventory_movement_record(
+        self,
+        productId: str,
+        warehouseId: str,
+        type: str,
+        quantity: float,
+        note: str | None = None,
+    ) -> Any:
+        return missing_backend_endpoint(
+            "inventory_movement_record",
+            "POST /api/inventory/movements",
+        )
+
+    async def invoice_send_email(
+        self,
+        invoiceId: str,
+        recipientEmail: str | None = None,
+        subject: str | None = None,
+        message: str | None = None,
+    ) -> Any:
+        return await self._client.request(
+            "POST",
+            f"/api/invoices/{invoiceId}/send-email",
+            json_body=body_without_none(
+                recipientEmail=recipientEmail,
+                subject=subject,
+                message=message,
+            ),
+        )
+
+    async def invoice_send_whatsapp(
+        self,
+        invoiceId: str,
+        recipientPhone: str | None = None,
+        message: str | None = None,
+    ) -> Any:
+        return await self._client.request(
+            "POST",
+            f"/api/invoices/{invoiceId}/send-whatsapp",
+            json_body=body_without_none(recipientPhone=recipientPhone, message=message),
+        )
+
+    async def storage_sign_upload_url(self, filename: str, contentType: str) -> Any:
+        return await self._client.request(
+            "POST",
+            "/api/storage/sign-upload",
+            json_body={"fileName": filename, "contentType": contentType},
+        )
+
+    async def cron_process_recurring_invoices(self) -> Any:
+        return await self._client.cron_request("/api/cron/process-recurring")
