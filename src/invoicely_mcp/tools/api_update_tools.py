@@ -28,6 +28,52 @@ class BackendUpdateTools(BackendToolBase):
         notes: str | None = None,
         placeOfSupply: str | None = None,
     ) -> Any:
+        if any(
+            value is None
+            for value in (
+                invoiceNumber,
+                issueDate,
+                dueDate,
+                customerNameOrId,
+                items,
+            )
+        ):
+            existing = await self._client.request("GET", f"/api/mcp/backend/invoices/{id}")
+            if not isinstance(existing, dict):
+                return existing
+
+            customer = existing.get("customer") if isinstance(existing.get("customer"), dict) else {}
+            current_items = existing.get("items") if isinstance(existing.get("items"), list) else []
+
+            if invoiceNumber is None:
+                invoiceNumber = existing.get("invoiceNumber")
+            if issueDate is None and existing.get("issueDate") is not None:
+                issueDate = str(existing.get("issueDate"))
+            if dueDate is None and existing.get("dueDate") is not None:
+                dueDate = str(existing.get("dueDate"))
+            if customerNameOrId is None:
+                customerNameOrId = customer.get("id") or customer.get("name")
+            if items is None:
+                items = [
+                    {
+                        "description": item.get("description"),
+                        "hsnCode": item.get("hsnCode"),
+                        "quantity": item.get("quantity"),
+                        "unitPrice": item.get("unitPrice"),
+                        "taxRate": item.get("taxRate"),
+                        "discount": item.get("discount", 0),
+                        "productId": item.get("productId"),
+                    }
+                    for item in current_items
+                    if isinstance(item, dict)
+                ]
+            if customerStateCode is None:
+                customerStateCode = customer.get("stateCode")
+            if notes is None and "notes" in existing:
+                notes = existing.get("notes")
+            if placeOfSupply is None and "placeOfSupply" in existing:
+                placeOfSupply = existing.get("placeOfSupply")
+
         return await self._client.request(
             "PUT",
             f"/api/mcp/backend/invoices/{id}",
