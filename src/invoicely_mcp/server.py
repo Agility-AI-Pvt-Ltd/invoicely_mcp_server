@@ -122,8 +122,6 @@ class InvoicelyMcpServer:
             "invoice_create",
             "invoice_get",
             "invoice_update",
-            "invoice_delete",
-            "invoice_change_status",
             "customer_list",
             "customer_create",
             "customer_update",

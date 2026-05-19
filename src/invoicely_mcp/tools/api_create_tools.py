@@ -28,6 +28,19 @@ class BackendCreateTools(BackendToolBase):
         placeOfSupply: str | None = None,
         notes: str | None = None,
     ) -> Any:
+        """Create an invoice for an existing or new customer.
+
+        Before using this tool, search for the customer with customer_list whenever the
+        user gives a customer/client/person/business name, for example "Shruti Intern".
+        If exactly one existing customer matches, pass that customer's id as
+        customerNameOrId. Do not re-ask for the customer name and do not invent a new
+        capitalization or spelling.
+
+        If no customer matches, ask the user for the required customer details before
+        creating a new customer through this invoice flow. If multiple customers match
+        or the match is uncertain, ask the user to choose the correct customer.
+        """
+
         return await self._client.request(
             "POST",
             "/api/mcp/backend/invoices",

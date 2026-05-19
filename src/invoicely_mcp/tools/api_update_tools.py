@@ -6,7 +6,6 @@ from typing import Any
 
 from invoicely_mcp.tools.api_common import (
     BackendToolBase,
-    InvoiceStatus,
     RecurringInterval,
     body_without_none,
     missing_backend_endpoint,
@@ -87,13 +86,6 @@ class BackendUpdateTools(BackendToolBase):
                 notes=notes,
                 placeOfSupply=placeOfSupply,
             ),
-        )
-
-    async def invoice_change_status(self, id: str, status: InvoiceStatus) -> Any:
-        return await self._client.request(
-            "PATCH",
-            f"/api/mcp/backend/invoices/{id}/status",
-            json_body={"status": status},
         )
 
     async def customer_update(
