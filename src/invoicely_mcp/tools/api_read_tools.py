@@ -234,7 +234,22 @@ class BackendReadTools(BackendToolBase):
         categoryId: str | None = None,
         search: str | None = None,
     ) -> Any:
-        return missing_backend_endpoint("product_list", "GET /api/products")
+        """List products for the authenticated organization.
+
+        Use this for requests like "list all my products", "show catalog", or
+        "find products matching X". Supports free-text search and optional category id.
+        """
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/products",
+            query={
+                "limit": limit,
+                "offset": offset,
+                "categoryId": categoryId,
+                "search": search,
+            },
+        )
 
     async def inventory_warehouse_list(self, limit: int = 50, offset: int = 0) -> Any:
         return missing_backend_endpoint(
