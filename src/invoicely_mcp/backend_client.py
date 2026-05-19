@@ -108,6 +108,11 @@ class BackendApiClient:
             url = f"{url}?{urlencode(clean_query)}"
         return url
 
+    def build_url(self, path: str, *, query: dict[str, Any] | None = None) -> str:
+        """Build an absolute backend URL without performing a request."""
+
+        return self._build_url(path, query=query)
+
     def _get_valid_backend_token(self) -> str:
         return self._get_valid_access_token().backend_access_token
 

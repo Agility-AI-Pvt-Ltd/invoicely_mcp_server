@@ -149,6 +149,33 @@ class BackendReadTools(BackendToolBase):
     async def invoice_get(self, id: str) -> Any:
         return await self._client.request("GET", f"/api/mcp/backend/invoices/{id}")
 
+    async def invoice_pdf_download_url(
+        self,
+        id: str,
+        template: Literal["modern", "classic", "minimal"] | None = None,
+    ) -> Any:
+        """Return a protected download URL for an invoice PDF.
+
+        The returned URL points at the Next.js MCP backend proxy and requires the same
+        authenticated Invoicely session that can access the invoice itself.
+        """
+
+        await self.invoice_get(id)
+        query = {"template": template} if template else None
+        return {
+            "invoiceId": id,
+            "downloadUrl": self._client.build_url(
+                f"/api/mcp/backend/invoices/{id}/pdf",
+                query=query,
+            ),
+            "method": "GET",
+            "requiresAuthentication": True,
+            "note": (
+                "Open this URL with the same authenticated Invoicely session used for MCP "
+                "to download the PDF."
+            ),
+        }
+
 
     async def customer_list(
         self,

@@ -121,6 +121,7 @@ class InvoicelyMcpServer:
             "customer_invoice_list",
             "invoice_create",
             "invoice_get",
+            "invoice_pdf_download_url",
             "invoice_update",
             "customer_list",
             "customer_create",
