@@ -19,7 +19,7 @@ class BackendReadTools(BackendToolBase):
 
         session = self._client.get_current_session()
         try:
-            me = await self._client.request("GET", "/api/me")
+            me = await self._client.request("GET", "/api/mcp/me")
             if isinstance(me, dict):
                 session["organization_name"] = me.get("organization", {}).get("name")
                 session["organization"] = me.get("organization")
@@ -54,7 +54,7 @@ class BackendReadTools(BackendToolBase):
 
         return await self._client.request(
             "GET",
-            "/api/invoices",
+            "/api/mcp/invoices",
             query={
                 "status": status,
                 "customerId": customerId,
@@ -88,7 +88,7 @@ class BackendReadTools(BackendToolBase):
 
         return await self._client.request(
             "GET",
-            "/api/invoices",
+            "/api/mcp/invoices",
             query={
                 "status": status,
                 "search": search,
@@ -135,7 +135,7 @@ class BackendReadTools(BackendToolBase):
 
         return await self._client.request(
             "GET",
-            "/api/invoices",
+            "/api/mcp/invoices",
             query={
                 "customerId": customerId,
                 "customerName": customerName,
@@ -147,7 +147,8 @@ class BackendReadTools(BackendToolBase):
         )
 
     async def invoice_get(self, id: str) -> Any:
-        return await self._client.request("GET", f"/api/invoices/{id}")
+        return await self._client.request("GET", f"/api/mcp/backend/invoices/{id}")
+
 
     async def customer_list(
         self,
@@ -168,7 +169,7 @@ class BackendReadTools(BackendToolBase):
         while len(customer_map) < target_count and pages_fetched < max_pages:
             response = await self._client.request(
                 "GET",
-                "/api/invoices",
+                "/api/mcp/invoices",
                 query={
                     "customerName": search,
                     "limit": batch_size,
@@ -216,7 +217,7 @@ class BackendReadTools(BackendToolBase):
         offset: int = 0,
         active: bool | None = None,
     ) -> Any:
-        recurring = await self._client.request("GET", "/api/recurring")
+        recurring = await self._client.request("GET", "/api/mcp/backend/recurring")
         if active is not None and isinstance(recurring, list):
             recurring = [item for item in recurring if item.get("active") is active]
         if isinstance(recurring, list):
@@ -224,7 +225,7 @@ class BackendReadTools(BackendToolBase):
         return recurring
 
     async def recurring_get(self, id: str) -> Any:
-        return await self._client.request("GET", f"/api/recurring/{id}")
+        return await self._client.request("GET", f"/api/mcp/backend/recurring/{id}")
 
     async def product_list(
         self,
@@ -268,7 +269,7 @@ class BackendReadTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "GET",
-            "/api/reports/gstr1",
+            "/api/mcp/backend/reports/gstr1",
             query={"month": f"{year:04d}-{month:02d}", "format": format},
         )
 
@@ -285,4 +286,4 @@ class BackendReadTools(BackendToolBase):
         return missing_backend_endpoint("report_activity_log_list", "GET /api/activity-log")
 
     async def system_health_check(self) -> Any:
-        return await self._client.request("GET", "/api/health", require_auth=False)
+        return await self._client.request("GET", "/api/mcp/backend/health")

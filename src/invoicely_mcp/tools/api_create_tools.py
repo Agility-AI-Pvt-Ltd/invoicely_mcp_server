@@ -30,7 +30,7 @@ class BackendCreateTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "POST",
-            "/api/invoices",
+            "/api/mcp/backend/invoices",
             json_body=body_without_none(
                 invoiceNumber=invoiceNumber,
                 issueDate=issueDate,
@@ -57,7 +57,7 @@ class BackendCreateTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "POST",
-            "/api/customers",
+            "/api/mcp/backend/customers",
             json_body=body_without_none(
                 name=name,
                 stateCode=stateCode,
@@ -78,14 +78,14 @@ class BackendCreateTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "POST",
-            f"/api/invoices/{invoiceId}/payment",
+            f"/api/mcp/backend/invoices/{invoiceId}/payment",
             json_body=body_without_none(amount=amount, method=method, notes=notes),
         )
 
     async def payment_link_create(self, invoiceId: str) -> Any:
         return await self._client.request(
             "POST",
-            f"/api/invoices/{invoiceId}/payment-link",
+            f"/api/mcp/backend/invoices/{invoiceId}/payment-link",
             json_body={},
         )
 
@@ -109,7 +109,7 @@ class BackendCreateTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "POST",
-            "/api/recurring",
+            "/api/mcp/backend/recurring",
             json_body=body_without_none(
                 customerId=customerId,
                 title=title,
@@ -124,7 +124,11 @@ class BackendCreateTools(BackendToolBase):
         )
 
     async def recurring_manual_run(self, id: str) -> Any:
-        return await self._client.request("POST", f"/api/recurring/{id}/run", json_body={})
+        return await self._client.request(
+            "POST",
+            f"/api/mcp/backend/recurring/{id}/run",
+            json_body={},
+        )
 
     async def product_create(
         self,
@@ -163,7 +167,7 @@ class BackendCreateTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "POST",
-            f"/api/invoices/{invoiceId}/send-email",
+            f"/api/mcp/backend/invoices/{invoiceId}/send-email",
             json_body=body_without_none(
                 recipientEmail=recipientEmail,
                 subject=subject,
@@ -179,16 +183,18 @@ class BackendCreateTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "POST",
-            f"/api/invoices/{invoiceId}/send-whatsapp",
+            f"/api/mcp/backend/invoices/{invoiceId}/send-whatsapp",
             json_body=body_without_none(recipientPhone=recipientPhone, message=message),
         )
 
     async def storage_sign_upload_url(self, filename: str, contentType: str) -> Any:
         return await self._client.request(
             "POST",
-            "/api/storage/sign-upload",
+            "/api/mcp/backend/storage/sign-upload",
             json_body={"fileName": filename, "contentType": contentType},
         )
 
     async def cron_process_recurring_invoices(self) -> Any:
-        return await self._client.cron_request("/api/cron/process-recurring")
+        return await self._client.cron_request(
+            "/api/mcp/backend/cron/process-recurring"
+        )

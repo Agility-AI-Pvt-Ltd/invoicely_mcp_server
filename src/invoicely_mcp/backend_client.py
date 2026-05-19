@@ -47,12 +47,15 @@ class BackendApiClient:
         json_body: dict[str, Any] | None = None,
         require_auth: bool = True,
         authorization: str | None = None,
+        extra_headers: dict[str, str] | None = None,
     ) -> Any:
         headers: dict[str, str] = {"Accept": "application/json"}
         if authorization:
             headers["Authorization"] = authorization
         elif require_auth:
             headers["Authorization"] = f"Bearer {self._get_valid_backend_token()}"
+        if extra_headers:
+            headers.update(extra_headers)
 
         url = self._build_url(path, query=query)
         async with httpx.AsyncClient(timeout=30) as client:
@@ -73,8 +76,7 @@ class BackendApiClient:
         return await self.request(
             "POST",
             path,
-            require_auth=False,
-            authorization=f"Bearer {self._cron_secret}",
+            extra_headers={"x-invoicely-cron-secret": self._cron_secret},
         )
 
     def get_current_session(self) -> dict[str, Any]:

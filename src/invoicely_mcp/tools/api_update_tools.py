@@ -30,7 +30,7 @@ class BackendUpdateTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "PUT",
-            f"/api/invoices/{id}",
+            f"/api/mcp/backend/invoices/{id}",
             json_body=body_without_none(
                 invoiceNumber=invoiceNumber,
                 issueDate=issueDate,
@@ -46,7 +46,7 @@ class BackendUpdateTools(BackendToolBase):
     async def invoice_change_status(self, id: str, status: InvoiceStatus) -> Any:
         return await self._client.request(
             "PATCH",
-            f"/api/invoices/{id}/status",
+            f"/api/mcp/backend/invoices/{id}/status",
             json_body={"status": status},
         )
 
@@ -91,7 +91,7 @@ class BackendUpdateTools(BackendToolBase):
     ) -> Any:
         return await self._client.request(
             "PATCH",
-            f"/api/recurring/{id}",
+            f"/api/mcp/backend/recurring/{id}",
             json_body=body_without_none(
                 customerId=customerId,
                 title=title,
@@ -110,7 +110,11 @@ class BackendUpdateTools(BackendToolBase):
             current = await self.recurring_get(id)
             if isinstance(current, dict) and current.get("active") is active:
                 return {"id": id, "active": active, "changed": False}
-        result = await self._client.request("POST", f"/api/recurring/{id}/toggle", json_body={})
+        result = await self._client.request(
+            "POST",
+            f"/api/mcp/backend/recurring/{id}/toggle",
+            json_body={},
+        )
         if isinstance(result, dict):
             return {"id": id, **result, "changed": True}
         return result
