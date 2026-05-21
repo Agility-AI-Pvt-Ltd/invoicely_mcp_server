@@ -43,6 +43,7 @@ MCP_TRANSPORT_PATH=/
 INVOICE_VERIFY_CODE_URL=http://localhost:3000/api/mcp/verify-code
 INVOICE_BACKEND_URL=http://localhost:3000
 REQUIRED_SCOPES=mcp:tools
+MCP_ENABLED_TOOL_GROUPS=all
 ```
 
 Start the MCP server:
@@ -75,6 +76,7 @@ invoicely-mcp --transport stdio
 | `INVOICE_BACKEND_URL` | Invoice backend origin used by backend API tools, e.g. `https://your-invoice-app.com` |
 | `CRON_SECRET` | Optional secret for `cron_process_recurring_invoices` |
 | `REQUIRED_SCOPES` | Comma-separated scopes required to connect, usually `mcp:tools` |
+| `MCP_ENABLED_TOOL_GROUPS` | Comma-separated tool groups to expose: `read`, `create`, `update`, `delete`, or `all` |
 
 When adding this server as a Claude.ai custom connector, use the service origin:
 
@@ -149,6 +151,29 @@ Implemented backend-backed tools:
 
 Documented tools whose backend routes are not present yet return a clear
 `Backend endpoint is not implemented yet` response from the MCP layer.
+
+## Tool Group Controls
+
+You can control which backend MCP tools are exposed by setting
+`MCP_ENABLED_TOOL_GROUPS` in `.env`.
+
+Examples:
+
+```env
+MCP_ENABLED_TOOL_GROUPS=all
+MCP_ENABLED_TOOL_GROUPS=read,create
+MCP_ENABLED_TOOL_GROUPS=read
+MCP_ENABLED_TOOL_GROUPS=update,delete
+```
+
+Group mapping:
+
+- `read`: list/get/report/health tools such as `invoice_list`, `invoice_get`, `product_list`, `report_gstr1_generate`
+- `create`: create/action-starting tools such as `invoice_create`, `customer_create`, `payment_record`, `storage_sign_upload_url`
+- `update`: mutating tools such as `invoice_update`, `recurring_update`, `invoice_send_email`, `invoice_send_whatsapp`
+- `delete`: destructive tools such as `recurring_delete`
+
+After changing `.env`, restart the MCP server so the new tool availability takes effect.
 
 ## Auth Token Lifetimes
 

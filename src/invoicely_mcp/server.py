@@ -23,6 +23,52 @@ from invoicely_mcp.tools.math_tools import MathTools
 class InvoicelyMcpServer:
     """Owns MCP server configuration, auth, and tool registration."""
 
+    _BACKEND_TOOL_GROUPS: dict[str, tuple[str, ...]] = {
+        "read": (
+            "auth_whoami",
+            "invoice_list",
+            "business_invoice_list",
+            "customer_invoice_list",
+            "invoice_get",
+            "customer_list",
+            "recurring_list",
+            "recurring_get",
+            "product_list",
+            "inventory_warehouse_list",
+            "inventory_stock_get",
+            "inventory_movements_list",
+            "report_gstr1_generate",
+            "report_activity_log_list",
+            "system_health_check",
+        ),
+        "create": (
+            "invoice_create",
+            "customer_create",
+            "payment_record",
+            "payment_link_create",
+            "recurring_create",
+            "recurring_manual_run",
+            "product_create",
+            "inventory_movement_record",
+            "storage_sign_upload_url",
+        ),
+        "update": (
+            "invoice_update",
+            "customer_update",
+            "payment_webhook_process",
+            "payment_gateway_config_upsert",
+            "recurring_update",
+            "recurring_toggle_active",
+            "product_update",
+            "invoice_send_email",
+            "invoice_send_whatsapp",
+            "cron_process_recurring_invoices",
+        ),
+        "delete": (
+            "recurring_delete",
+        ),
+    }
+
     def __init__(self, config: ServerConfig | None = None) -> None:
         self.config = config or ServerConfig.from_env()
         self._math_tools = MathTools()
@@ -114,42 +160,9 @@ class InvoicelyMcpServer:
     def _register_backend_api_tools(self) -> None:
         """Register backend API operations as MCP tools."""
 
-        tool_names = (
-            "auth_whoami",
-            "invoice_list",
-            "business_invoice_list",
-            "customer_invoice_list",
-            "invoice_create",
-            "invoice_get",
-            "invoice_update",
-            "customer_list",
-            "customer_create",
-            "customer_update",
-            "payment_record",
-            "payment_link_create",
-            "payment_webhook_process",
-            "payment_gateway_config_upsert",
-            "recurring_list",
-            "recurring_create",
-            "recurring_get",
-            "recurring_update",
-            "recurring_toggle_active",
-            "recurring_manual_run",
-            "recurring_delete",
-            "product_list",
-            "product_create",
-            "product_update",
-            "inventory_warehouse_list",
-            "inventory_stock_get",
-            "inventory_movement_record",
-            "inventory_movements_list",
-            "report_gstr1_generate",
-            "report_activity_log_list",
-            "invoice_send_email",
-            "invoice_send_whatsapp",
-            "storage_sign_upload_url",
-            "system_health_check",
-            "cron_process_recurring_invoices",
-        )
+        tool_names: list[str] = []
+        for group_name in self.config.enabled_tool_groups:
+            tool_names.extend(self._BACKEND_TOOL_GROUPS.get(group_name, ()))
+
         for tool_name in tool_names:
             self.mcp.tool()(getattr(self._api_tools, tool_name))

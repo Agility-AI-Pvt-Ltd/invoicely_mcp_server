@@ -22,6 +22,11 @@ def _env_int(name: str, default: int) -> int:
         raise ValueError(f"{name} must be an integer") from exc
 
 
+def _env_csv(name: str, default: str) -> tuple[str, ...]:
+    value = os.getenv(name, default)
+    return tuple(part.strip() for part in value.split(",") if part.strip())
+
+
 def _strip_trailing_slash(value: str) -> str:
     return value.rstrip("/")
 
@@ -50,9 +55,11 @@ class ServerConfig:
     invoice_backend_url: str | None
     cron_secret: str | None
     required_scopes: tuple[str, ...]
+    enabled_tool_groups: tuple[str, ...]
 
     @classmethod
     def from_env(cls) -> "ServerConfig":
+        allowed_tool_groups = ("read", "create", "update", "delete")
         host = os.getenv("HOST", "0.0.0.0")
         port = _env_int("PORT", 3000)
         resource_url = _strip_trailing_slash(
@@ -68,6 +75,24 @@ class ServerConfig:
             _strip_trailing_slash(os.getenv("INVOICE_BACKEND_URL", ""))
             or _origin_from_url(invoice_verify_code_url)
         )
+        enabled_tool_groups = tuple(
+            dict.fromkeys(
+                group.lower() for group in _env_csv("MCP_ENABLED_TOOL_GROUPS", "all")
+            )
+        )
+        if "all" in enabled_tool_groups:
+            enabled_tool_groups = allowed_tool_groups
+
+        invalid_groups = tuple(
+            group for group in enabled_tool_groups if group not in allowed_tool_groups
+        )
+        if invalid_groups:
+            allowed = ", ".join(allowed_tool_groups)
+            invalid = ", ".join(invalid_groups)
+            raise ValueError(
+                f"MCP_ENABLED_TOOL_GROUPS contains invalid values: {invalid}. "
+                f"Allowed values: {allowed}, or 'all'."
+            )
 
         return cls(
             host=host,
@@ -84,4 +109,5 @@ class ServerConfig:
                 for scope in os.getenv("REQUIRED_SCOPES", "mcp:tools").split(",")
                 if scope.strip()
             ),
+            enabled_tool_groups=enabled_tool_groups,
         )
