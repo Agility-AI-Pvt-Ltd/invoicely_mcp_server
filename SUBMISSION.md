@@ -7,11 +7,9 @@ refresh tokens, and durable Postgres-backed OAuth state.
 
 ## Public URLs
 
-Replace `https://YOUR-MCP-SERVICE` with the deployed Render service origin.
-
-- MCP connector URL: `https://YOUR-MCP-SERVICE`
-- Privacy policy URL: `https://YOUR-MCP-SERVICE/privacy`
-- Documentation URL: `https://YOUR-MCP-SERVICE/docs`
+- MCP connector URL: `https://invoicely-mcp-server.onrender.com`
+- Privacy policy URL: `https://invoicely-mcp-server.onrender.com/privacy`
+- Documentation URL: `https://invoicely-mcp-server.onrender.com/docs`
 - Claude callback URL: `https://claude.ai/api/mcp/auth_callback`
 
 ## Exposed Tool List

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.agility-ai-pvt-ltd/invoicely-mcp-server",
+  "title": "Invoicely MCP Server",
+  "description": "Authenticated MCP server for Invoicely invoice, customer, payment, recurring invoice, expense, report, and system workflows.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/Agility-AI-Pvt-Ltd/invoicely_mcp_server",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://invoicely-mcp-server.onrender.com"
+    }
+  ]
+}

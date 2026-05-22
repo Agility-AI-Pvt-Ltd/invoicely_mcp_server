@@ -31,7 +31,5 @@ organization. The connector does not expose cross-organization access.
 
 After deployment, use these public URLs in the Claude connector submission:
 
-- Privacy policy: `https://YOUR-MCP-SERVICE/privacy`
-- Connector documentation: `https://YOUR-MCP-SERVICE/docs`
-
-Replace `https://YOUR-MCP-SERVICE` with the deployed Render service origin.
+- Privacy policy: `https://invoicely-mcp-server.onrender.com/privacy`
+- Connector documentation: `https://invoicely-mcp-server.onrender.com/docs`
