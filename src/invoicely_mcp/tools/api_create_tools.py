@@ -6,6 +6,7 @@ from typing import Any
 
 from invoicely_mcp.tools.api_common import (
     BackendToolBase,
+    ExpenseLedgerKind,
     RecurringInterval,
     body_without_none,
     missing_backend_endpoint,
@@ -217,4 +218,84 @@ class BackendCreateTools(BackendToolBase):
 
         return await self._client.cron_request(
             "/api/mcp/backend/cron/process-recurring"
+        )
+
+    async def add_ledger_entry(
+        self,
+        kind: ExpenseLedgerKind,
+        category: str,
+        amount: float,
+        occurredAt: str,
+        description: str | None = None,
+        currency: str = "INR",
+    ) -> Any:
+        """Add an income or expense ledger entry."""
+
+        return await self._client.request(
+            "POST",
+            "/api/mcp/expenses/ledger",
+            json_body=body_without_none(
+                kind=kind,
+                category=category,
+                amount=amount,
+                occurredAt=occurredAt,
+                description=description,
+                currency=currency,
+            ),
+        )
+
+    async def add_income(
+        self,
+        category: str,
+        amount: float,
+        occurredAt: str,
+        description: str | None = None,
+        currency: str = "INR",
+    ) -> Any:
+        """Add an income ledger entry."""
+
+        return await self.add_ledger_entry(
+            kind="INCOME",
+            category=category,
+            amount=amount,
+            occurredAt=occurredAt,
+            description=description,
+            currency=currency,
+        )
+
+    async def add_expense(
+        self,
+        category: str,
+        amount: float,
+        occurredAt: str,
+        description: str | None = None,
+        currency: str = "INR",
+    ) -> Any:
+        """Add an expense ledger entry."""
+
+        return await self.add_ledger_entry(
+            kind="EXPENSE",
+            category=category,
+            amount=amount,
+            occurredAt=occurredAt,
+            description=description,
+            currency=currency,
+        )
+
+    async def expense_budget_upsert(
+        self,
+        category: str,
+        limitAmount: float,
+        currency: str = "INR",
+    ) -> Any:
+        """Create or update the expense budget for a category."""
+
+        return await self._client.request(
+            "POST",
+            "/api/mcp/backend/expenses/budgets",
+            json_body=body_without_none(
+                category=category,
+                limitAmount=limitAmount,
+                currency=currency,
+            ),
         )

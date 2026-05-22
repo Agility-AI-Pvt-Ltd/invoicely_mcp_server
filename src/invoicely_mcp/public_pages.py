@@ -106,12 +106,14 @@ DOCS_HTML = """<!doctype html>
     <h2>Available Tool Categories</h2>
     <p>
       Read-only tools list and retrieve invoices, customers, recurring invoices,
-      products, expense overviews, GSTR-1 reports, health information, and
-      current account details.
+      products, expense overviews, ledger entries, income and expense category
+      summaries, budgets, GSTR-1 reports, health information, and current
+      account details.
       Mutating tools create invoices and customers, record payments, create
       payment links, create and update recurring invoices, send invoices by
-      email or WhatsApp, create upload URLs, process due recurring invoices, and
-      delete recurring invoice templates.
+      email or WhatsApp, create upload URLs, process due recurring invoices,
+      add and update ledger entries, manage budgets, and delete recurring
+      invoice templates.
     </p>
 
     <h2>Data Scope</h2>

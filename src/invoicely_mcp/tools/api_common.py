@@ -16,6 +16,7 @@ InvoiceStatus = Literal[
     "CANCELLED",
 ]
 RecurringInterval = Literal["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"]
+ExpenseLedgerKind = Literal["INCOME", "EXPENSE"]
 
 
 def body_without_none(**values: Any) -> dict[str, Any]:

@@ -14,3 +14,17 @@ class BackendDeleteTools(BackendToolBase):
         """Delete a recurring invoice template."""
 
         return await self._client.request("DELETE", f"/api/mcp/backend/recurring/{id}")
+
+    async def ledger_entry_delete(self, id: str) -> Any:
+        """Delete an income or expense ledger entry."""
+
+        return await self._client.request(
+            "DELETE", f"/api/mcp/backend/expenses/ledger/{id}"
+        )
+
+    async def expense_budget_delete(self, id: str) -> Any:
+        """Delete an expense budget by budget ID."""
+
+        return await self._client.request(
+            "DELETE", f"/api/mcp/backend/expenses/budgets/{id}"
+        )

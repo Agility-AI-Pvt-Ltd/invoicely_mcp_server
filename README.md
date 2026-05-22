@@ -184,7 +184,7 @@ Implemented backend-backed tools:
 - Customers: `customer_create`
 - Payments: `payment_record`, `payment_link_create`
 - Recurring invoices: `recurring_list`, `recurring_create`, `recurring_get`, `recurring_update`, `recurring_toggle_active`, `recurring_manual_run`, `recurring_delete`
-- Expenses: `expense_overview`
+- Expenses: `expense_overview`, `get_expense_summary`, `list_ledger_entries`, `add_ledger_entry`, `add_income`, `add_expense`, `get_income_by_category`, `get_expenses_by_category`, `ledger_entry_update`, `ledger_entry_delete`, `expense_budget_list`, `expense_budget_upsert`, `expense_budget_delete`
 - Reports and system: `report_gstr1_generate`, `storage_sign_upload_url`, `system_health_check`, `cron_process_recurring_invoices`
 - Communications: `invoice_send_email`, `invoice_send_whatsapp`
 
@@ -207,10 +207,10 @@ MCP_ENABLED_TOOL_GROUPS=update,delete
 
 Group mapping:
 
-- `read`: list/get/report/health tools such as `invoice_list`, `invoice_get`, `product_list`, `expense_overview`, `report_gstr1_generate`
-- `create`: create/action-starting tools such as `invoice_create`, `customer_create`, `payment_record`, `storage_sign_upload_url`
-- `update`: mutating tools such as `invoice_update`, `recurring_update`, `invoice_send_email`, `invoice_send_whatsapp`
-- `delete`: destructive tools such as `recurring_delete`
+- `read`: list/get/report/health tools such as `invoice_list`, `invoice_get`, `product_list`, `expense_overview`, `list_ledger_entries`, `expense_budget_list`, `report_gstr1_generate`
+- `create`: create/action-starting tools such as `invoice_create`, `customer_create`, `payment_record`, `add_income`, `add_expense`, `expense_budget_upsert`, `storage_sign_upload_url`
+- `update`: mutating tools such as `invoice_update`, `recurring_update`, `ledger_entry_update`, `invoice_send_email`, `invoice_send_whatsapp`
+- `delete`: destructive tools such as `recurring_delete`, `ledger_entry_delete`, `expense_budget_delete`
 
 After changing `.env`, restart the MCP server so the new tool availability takes effect.
 

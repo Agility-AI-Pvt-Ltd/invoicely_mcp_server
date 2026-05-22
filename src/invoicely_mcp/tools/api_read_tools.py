@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from invoicely_mcp.tools.api_common import (
     BackendToolBase,
+    ExpenseLedgerKind,
     InvoiceStatus,
     missing_backend_endpoint,
 )
@@ -217,6 +218,88 @@ class BackendReadTools(BackendToolBase):
         """Return the business expenses dashboard overview for the authenticated organization."""
 
         return await self._client.request("GET", "/api/mcp/expenses/summary")
+
+    async def get_expense_summary(self) -> Any:
+        """Return the business expenses dashboard overview for the authenticated organization."""
+
+        return await self.expense_overview()
+
+    async def list_ledger_entries(
+        self,
+        from_date: str | None = None,
+        to_date: str | None = None,
+        kind: ExpenseLedgerKind | None = None,
+        limit: int = 5000,
+        offset: int = 0,
+    ) -> Any:
+        """List income and expense ledger entries for the authenticated organization.
+
+        Date values may be ISO timestamps or YYYY-MM-DD dates. The optional kind
+        filter accepts INCOME or EXPENSE.
+        """
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/expenses/ledger",
+            query={
+                "from": from_date,
+                "to": to_date,
+                "kind": kind,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
+
+    async def get_income_by_category(
+        self,
+        from_date: str | None = None,
+        to_date: str | None = None,
+        limit: int = 5000,
+        offset: int = 0,
+    ) -> Any:
+        """List income ledger entries with category totals.
+
+        Defaults to the current UTC month when dates are not supplied.
+        """
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/expenses/income",
+            query={
+                "from": from_date,
+                "to": to_date,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
+
+    async def get_expenses_by_category(
+        self,
+        from_date: str | None = None,
+        to_date: str | None = None,
+        limit: int = 5000,
+        offset: int = 0,
+    ) -> Any:
+        """List expense ledger entries with category totals.
+
+        Defaults to the current UTC month when dates are not supplied.
+        """
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/expenses/spending",
+            query={
+                "from": from_date,
+                "to": to_date,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
+
+    async def expense_budget_list(self) -> Any:
+        """List expense budgets and current spend by category."""
+
+        return await self._client.request("GET", "/api/mcp/backend/expenses/budgets")
 
     async def inventory_warehouse_list(self, limit: int = 50, offset: int = 0) -> Any:
         return missing_backend_endpoint(

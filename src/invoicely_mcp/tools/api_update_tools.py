@@ -6,6 +6,7 @@ from typing import Any
 
 from invoicely_mcp.tools.api_common import (
     BackendToolBase,
+    ExpenseLedgerKind,
     RecurringInterval,
     body_without_none,
     missing_backend_endpoint,
@@ -165,3 +166,28 @@ class BackendUpdateTools(BackendToolBase):
 
     async def product_update(self, id: str, updates: dict[str, Any]) -> Any:
         return missing_backend_endpoint("product_update", "PATCH /api/products/[id]")
+
+    async def ledger_entry_update(
+        self,
+        id: str,
+        kind: ExpenseLedgerKind | None = None,
+        category: str | None = None,
+        amount: float | None = None,
+        occurredAt: str | None = None,
+        description: str | None = None,
+        currency: str | None = None,
+    ) -> Any:
+        """Update an existing income or expense ledger entry."""
+
+        return await self._client.request(
+            "PATCH",
+            f"/api/mcp/backend/expenses/ledger/{id}",
+            json_body=body_without_none(
+                kind=kind,
+                category=category,
+                amount=amount,
+                occurredAt=occurredAt,
+                description=description,
+                currency=currency,
+            ),
+        )
