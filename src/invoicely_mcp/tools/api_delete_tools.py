@@ -11,4 +11,6 @@ class BackendDeleteTools(BackendToolBase):
     """Backend API tools that delete existing records."""
 
     async def recurring_delete(self, id: str) -> Any:
+        """Delete a recurring invoice template."""
+
         return await self._client.request("DELETE", f"/api/mcp/backend/recurring/{id}")

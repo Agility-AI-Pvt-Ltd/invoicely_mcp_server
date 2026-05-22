@@ -42,6 +42,7 @@ OAUTH_ISSUER_URL=http://localhost:3000
 MCP_TRANSPORT_PATH=/
 INVOICE_VERIFY_CODE_URL=http://localhost:3000/api/mcp/verify-code
 INVOICE_BACKEND_URL=http://localhost:3000
+DATABASE_URL=postgresql://...
 REQUIRED_SCOPES=mcp:tools
 MCP_ENABLED_TOOL_GROUPS=all
 ```
@@ -74,6 +75,8 @@ invoicely-mcp --transport stdio
 | `MCP_TRANSPORT_PATH` | MCP transport path. Use `/` for Claude.ai custom connectors configured with the service origin |
 | `INVOICE_VERIFY_CODE_URL` | Invoice backend endpoint that accepts a pasted verification code |
 | `INVOICE_BACKEND_URL` | Invoice backend origin used by backend API tools, e.g. `https://your-invoice-app.com` |
+| `DATABASE_URL` | Postgres URL used to persist OAuth clients, authorization codes, access tokens, and refresh tokens |
+| `OAUTH_DATABASE_URL` | Optional override if OAuth state should use a different Postgres database than `DATABASE_URL` |
 | `CRON_SECRET` | Optional secret for `cron_process_recurring_invoices` |
 | `REQUIRED_SCOPES` | Comma-separated scopes required to connect, usually `mcp:tools` |
 | `MCP_ENABLED_TOOL_GROUPS` | Comma-separated tool groups to expose: `read`, `create`, `update`, `delete`, or `all` |
@@ -81,6 +84,11 @@ invoicely-mcp --transport stdio
 When adding this server as a Claude.ai custom connector, use the service origin:
 
 `https://invoicely-mcp-server.onrender.com`
+
+Public submission URLs on the same service origin:
+
+- Privacy policy: `https://invoicely-mcp-server.onrender.com/privacy`
+- Connector documentation: `https://invoicely-mcp-server.onrender.com/docs`
 
 ## Claude OAuth Flow
 
@@ -131,6 +139,36 @@ With this local `command`-based config, Claude Desktop starts the MCP server aut
 7. The server redirects back to Claude with an authorization code
 8. Client sends requests with a `Bearer` token
 9. Server validates the issued token on every request
+
+## OAuth State Storage
+
+For deployed HTTP connectors, set `DATABASE_URL` or `OAUTH_DATABASE_URL` to a
+Postgres database. The server stores OAuth clients, pending authorization
+requests, authorization codes, access tokens, and refresh tokens in the
+`invoicely_mcp_oauth_store` table. The table and expiry index are created
+automatically on first use.
+
+If neither variable is set, the server falls back to in-memory OAuth storage for
+local development. Do not use the in-memory fallback for a submitted or
+production Claude connector because Render restarts would invalidate existing
+Claude client registrations and refresh tokens.
+
+## Claude Connector Submission Checklist
+
+Before submitting to the Claude connector directory:
+
+- Set `MCP_RESOURCE_URL` and `OAUTH_ISSUER_URL` to the deployed Render origin.
+- Set `DATABASE_URL` or `OAUTH_DATABASE_URL` so OAuth state persists across
+  Render restarts.
+- Confirm `/.well-known/oauth-authorization-server` advertises PKCE support.
+- Confirm Claude's callback URL is accepted:
+  `https://claude.ai/api/mcp/auth_callback`.
+- Confirm `/privacy` and `/docs` are publicly reachable.
+- Run MCP Inspector against the deployed URL.
+- Connect the deployed URL as a Claude custom connector.
+- Exercise every exposed tool with valid parameters.
+- Record reviewer instructions, including auth type, test account steps,
+  privacy URL, docs URL, and any required verification-code workflow.
 
 ## Backend API Tools
 

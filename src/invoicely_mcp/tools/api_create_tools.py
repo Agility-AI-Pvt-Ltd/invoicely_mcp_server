@@ -28,18 +28,7 @@ class BackendCreateTools(BackendToolBase):
         placeOfSupply: str | None = None,
         notes: str | None = None,
     ) -> Any:
-        """Create an invoice for an existing or new customer.
-
-        Before using this tool, search for the customer with customer_list whenever the
-        user gives a customer/client/person/business name, for example "Shruti Intern".
-        If exactly one existing customer matches, pass that customer's id as
-        customerNameOrId. Do not re-ask for the customer name and do not invent a new
-        capitalization or spelling.
-
-        If no customer matches, ask the user for the required customer details before
-        creating a new customer through this invoice flow. If multiple customers match
-        or the match is uncertain, ask the user to choose the correct customer.
-        """
+        """Create an invoice for the authenticated organization."""
 
         return await self._client.request(
             "POST",
@@ -68,6 +57,8 @@ class BackendCreateTools(BackendToolBase):
         address: str | None = None,
         isRegistered: bool = False,
     ) -> Any:
+        """Create a customer for the authenticated organization."""
+
         return await self._client.request(
             "POST",
             "/api/mcp/backend/customers",
@@ -89,6 +80,8 @@ class BackendCreateTools(BackendToolBase):
         method: str | None = None,
         notes: str | None = None,
     ) -> Any:
+        """Record a payment against an invoice."""
+
         return await self._client.request(
             "POST",
             f"/api/mcp/backend/invoices/{invoiceId}/payment",
@@ -96,6 +89,8 @@ class BackendCreateTools(BackendToolBase):
         )
 
     async def payment_link_create(self, invoiceId: str) -> Any:
+        """Create a payment link for an invoice."""
+
         return await self._client.request(
             "POST",
             f"/api/mcp/backend/invoices/{invoiceId}/payment-link",
@@ -120,6 +115,8 @@ class BackendCreateTools(BackendToolBase):
         autoSend: bool = False,
         notes: str | None = None,
     ) -> Any:
+        """Create a recurring invoice template."""
+
         return await self._client.request(
             "POST",
             "/api/mcp/backend/recurring",
@@ -137,6 +134,8 @@ class BackendCreateTools(BackendToolBase):
         )
 
     async def recurring_manual_run(self, id: str) -> Any:
+        """Generate an invoice from a recurring invoice template."""
+
         return await self._client.request(
             "POST",
             f"/api/mcp/backend/recurring/{id}/run",
@@ -178,6 +177,8 @@ class BackendCreateTools(BackendToolBase):
         subject: str | None = None,
         message: str | None = None,
     ) -> Any:
+        """Send an invoice to an email recipient."""
+
         return await self._client.request(
             "POST",
             f"/api/mcp/backend/invoices/{invoiceId}/send-email",
@@ -194,6 +195,8 @@ class BackendCreateTools(BackendToolBase):
         recipientPhone: str | None = None,
         message: str | None = None,
     ) -> Any:
+        """Send an invoice to a WhatsApp recipient."""
+
         return await self._client.request(
             "POST",
             f"/api/mcp/backend/invoices/{invoiceId}/send-whatsapp",
@@ -201,6 +204,8 @@ class BackendCreateTools(BackendToolBase):
         )
 
     async def storage_sign_upload_url(self, filename: str, contentType: str) -> Any:
+        """Create a signed upload URL for invoice-related file storage."""
+
         return await self._client.request(
             "POST",
             "/api/mcp/backend/storage/sign-upload",
@@ -208,6 +213,8 @@ class BackendCreateTools(BackendToolBase):
         )
 
     async def cron_process_recurring_invoices(self) -> Any:
+        """Process recurring invoice templates that are due for generation."""
+
         return await self._client.cron_request(
             "/api/mcp/backend/cron/process-recurring"
         )

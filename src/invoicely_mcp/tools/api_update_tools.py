@@ -27,6 +27,8 @@ class BackendUpdateTools(BackendToolBase):
         notes: str | None = None,
         placeOfSupply: str | None = None,
     ) -> Any:
+        """Update an existing invoice."""
+
         if any(
             value is None
             for value in (
@@ -127,6 +129,8 @@ class BackendUpdateTools(BackendToolBase):
         notes: str | None = None,
         items: list[dict[str, Any]] | None = None,
     ) -> Any:
+        """Update a recurring invoice template."""
+
         return await self._client.request(
             "PATCH",
             f"/api/mcp/backend/recurring/{id}",
@@ -144,6 +148,8 @@ class BackendUpdateTools(BackendToolBase):
         )
 
     async def recurring_toggle_active(self, id: str, active: bool | None = None) -> Any:
+        """Toggle whether a recurring invoice template is active."""
+
         if active is not None:
             current = await self.recurring_get(id)
             if isinstance(current, dict) and current.get("active") is active:

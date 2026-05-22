@@ -53,6 +53,7 @@ class ServerConfig:
     resource_name: str
     invoice_verify_code_url: str | None
     invoice_backend_url: str | None
+    oauth_database_url: str | None
     cron_secret: str | None
     required_scopes: tuple[str, ...]
     enabled_tool_groups: tuple[str, ...]
@@ -103,6 +104,9 @@ class ServerConfig:
             resource_name=os.getenv("RESOURCE_NAME", "Invoicely MCP Server"),
             invoice_verify_code_url=invoice_verify_code_url,
             invoice_backend_url=invoice_backend_url,
+            oauth_database_url=os.getenv("OAUTH_DATABASE_URL")
+            or os.getenv("DATABASE_URL")
+            or None,
             cron_secret=os.getenv("CRON_SECRET") or None,
             required_scopes=tuple(
                 scope.strip()

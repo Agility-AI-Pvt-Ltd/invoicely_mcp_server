@@ -23,6 +23,8 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
+from invoicely_mcp.oauth_store import OAuthStore, build_oauth_store, dump_model
+
 
 @dataclass(frozen=True)
 class VerifiedCodeIdentity:
@@ -164,6 +166,8 @@ class InvoicelyOAuthProvider(
         resource_url: str,
         verification_client: InvoiceVerificationClient,
         required_scopes: tuple[str, ...],
+        store: OAuthStore | None = None,
+        database_url: str | None = None,
         authorization_ttl_seconds: int = 600,
         access_token_ttl_seconds: int = 3600,
         refresh_token_ttl_seconds: int = 60 * 60 * 24 * 30,
@@ -175,30 +179,32 @@ class InvoicelyOAuthProvider(
         self.authorization_ttl_seconds = authorization_ttl_seconds
         self.access_token_ttl_seconds = access_token_ttl_seconds
         self.refresh_token_ttl_seconds = refresh_token_ttl_seconds
-        self._clients: dict[str, OAuthClientInformationFull] = {}
-        self._pending_authorizations: dict[str, PendingAuthorization] = {}
-        self._authorization_codes: dict[str, InvoicelyAuthorizationCode] = {}
-        self._refresh_tokens: dict[str, InvoicelyRefreshToken] = {}
-        self._access_tokens: dict[str, InvoicelyAccessToken] = {}
+        self._store = store or build_oauth_store(database_url)
 
     async def get_client(self, client_id: str) -> OAuthClientInformationFull | None:
-        return self._clients.get(client_id)
+        return await self._store.get("client", client_id, OAuthClientInformationFull)
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
         if client_info.client_id:
-            self._clients[client_info.client_id] = client_info
+            await self._store.put("client", str(client_info.client_id), dump_model(client_info))
 
     async def authorize(
         self,
         client: OAuthClientInformationFull,
         params: AuthorizationParams,
     ) -> str:
-        self._cleanup_expired()
+        await self._store.cleanup_expired()
         request_id = secrets.token_urlsafe(32)
-        self._pending_authorizations[request_id] = PendingAuthorization(
-            client_id=str(client.client_id),
-            params=params,
-            expires_at=time.time() + self.authorization_ttl_seconds,
+        expires_at = time.time() + self.authorization_ttl_seconds
+        await self._store.put(
+            "pending_authorization",
+            request_id,
+            {
+                "client_id": str(client.client_id),
+                "params": dump_model(params),
+                "expires_at": expires_at,
+            },
+            expires_at=expires_at,
         )
         return f"{self.issuer_url}/oauth/login?{urlencode({'request_id': request_id})}"
 
@@ -207,16 +213,20 @@ class InvoicelyOAuthProvider(
         client: OAuthClientInformationFull,
         authorization_code: str,
     ) -> InvoicelyAuthorizationCode | None:
-        self._cleanup_expired()
-        return self._authorization_codes.get(authorization_code)
+        await self._store.cleanup_expired()
+        return await self._store.get(
+            "authorization_code",
+            authorization_code,
+            InvoicelyAuthorizationCode,
+        )
 
     async def exchange_authorization_code(
         self,
         client: OAuthClientInformationFull,
         authorization_code: InvoicelyAuthorizationCode,
     ) -> OAuthToken:
-        self._authorization_codes.pop(authorization_code.code, None)
-        access_token = self._create_access_token(
+        await self._store.delete("authorization_code", authorization_code.code)
+        access_token = await self._create_access_token(
             client_id=str(client.client_id),
             scopes=authorization_code.scopes,
             user_id=authorization_code.user_id,
@@ -226,7 +236,7 @@ class InvoicelyOAuthProvider(
             backend_access_token=authorization_code.backend_access_token,
             backend_access_token_expires_at=authorization_code.backend_access_token_expires_at,
         )
-        refresh_token = self._create_refresh_token(
+        refresh_token = await self._create_refresh_token(
             client_id=str(client.client_id),
             scopes=authorization_code.scopes,
             user_id=authorization_code.user_id,
@@ -247,8 +257,8 @@ class InvoicelyOAuthProvider(
         client: OAuthClientInformationFull,
         refresh_token: str,
     ) -> InvoicelyRefreshToken | None:
-        self._cleanup_expired()
-        return self._refresh_tokens.get(refresh_token)
+        await self._store.cleanup_expired()
+        return await self._store.get("refresh_token", refresh_token, InvoicelyRefreshToken)
 
     async def exchange_refresh_token(
         self,
@@ -259,8 +269,8 @@ class InvoicelyOAuthProvider(
         if any(scope not in refresh_token.scopes for scope in scopes):
             raise TokenError("invalid_scope", "Requested scope was not granted")
 
-        self._refresh_tokens.pop(refresh_token.token, None)
-        access_token = self._create_access_token(
+        await self._store.delete("refresh_token", refresh_token.token)
+        access_token = await self._create_access_token(
             client_id=str(client.client_id),
             scopes=scopes,
             user_id=refresh_token.user_id,
@@ -270,7 +280,7 @@ class InvoicelyOAuthProvider(
             backend_access_token=refresh_token.backend_access_token,
             backend_access_token_expires_at=refresh_token.backend_access_token_expires_at,
         )
-        new_refresh_token = self._create_refresh_token(
+        new_refresh_token = await self._create_refresh_token(
             client_id=str(client.client_id),
             scopes=scopes,
             user_id=refresh_token.user_id,
@@ -287,15 +297,15 @@ class InvoicelyOAuthProvider(
         )
 
     async def load_access_token(self, token: str) -> InvoicelyAccessToken | None:
-        self._cleanup_expired()
-        return self._access_tokens.get(token)
+        await self._store.cleanup_expired()
+        return await self._store.get("access_token", token, InvoicelyAccessToken)
 
     async def revoke_token(
         self,
         token: InvoicelyAccessToken | InvoicelyRefreshToken,
     ) -> None:
-        self._access_tokens.pop(token.token, None)
-        self._refresh_tokens.pop(token.token, None)
+        await self._store.delete("access_token", token.token)
+        await self._store.delete("refresh_token", token.token)
 
     async def login_page(self, request: Request) -> Response:
         request_id = request.query_params.get("request_id", "")
@@ -306,7 +316,16 @@ class InvoicelyOAuthProvider(
         form = await request.form()
         request_id = str(form.get("request_id") or "")
         code = str(form.get("code") or "").strip()
-        pending = self._pending_authorizations.get(request_id)
+        pending_data = await self._store.get("pending_authorization", request_id)
+        pending = (
+            PendingAuthorization(
+                client_id=str(pending_data["client_id"]),
+                params=AuthorizationParams.model_validate(pending_data["params"]),
+                expires_at=float(pending_data["expires_at"]),
+            )
+            if isinstance(pending_data, dict)
+            else None
+        )
 
         if pending is None or pending.expires_at < time.time():
             return self._render_code_page(
@@ -334,11 +353,11 @@ class InvoicelyOAuthProvider(
                 error="That code was not accepted by the invoice backend.",
             )
 
-        self._pending_authorizations.pop(request_id, None)
+        await self._store.delete("pending_authorization", request_id)
         auth_code = secrets.token_urlsafe(32)
         scopes = pending.params.scopes or list(self.required_scopes)
         resource = (pending.params.resource or self.resource_url).rstrip("/")
-        self._authorization_codes[auth_code] = InvoicelyAuthorizationCode(
+        authorization_code = InvoicelyAuthorizationCode(
             code=auth_code,
             scopes=scopes,
             expires_at=time.time() + self.authorization_ttl_seconds,
@@ -352,6 +371,12 @@ class InvoicelyOAuthProvider(
             email=identity.email,
             backend_access_token=identity.backend_access_token,
             backend_access_token_expires_at=identity.backend_access_token_expires_at,
+        )
+        await self._store.put(
+            "authorization_code",
+            auth_code,
+            dump_model(authorization_code),
+            expires_at=authorization_code.expires_at,
         )
         redirect_url = construct_redirect_uri(
             str(pending.params.redirect_uri),
@@ -380,7 +405,7 @@ class InvoicelyOAuthProvider(
             }
         )
 
-    def _create_access_token(
+    async def _create_access_token(
         self,
         *,
         client_id: str,
@@ -405,10 +430,15 @@ class InvoicelyOAuthProvider(
             backend_access_token=backend_access_token,
             backend_access_token_expires_at=backend_access_token_expires_at,
         )
-        self._access_tokens[token] = access_token
+        await self._store.put(
+            "access_token",
+            token,
+            dump_model(access_token),
+            expires_at=access_token.expires_at,
+        )
         return access_token
 
-    def _create_refresh_token(
+    async def _create_refresh_token(
         self,
         *,
         client_id: str,
@@ -431,31 +461,13 @@ class InvoicelyOAuthProvider(
             backend_access_token=backend_access_token,
             backend_access_token_expires_at=backend_access_token_expires_at,
         )
-        self._refresh_tokens[token] = refresh_token
+        await self._store.put(
+            "refresh_token",
+            token,
+            dump_model(refresh_token),
+            expires_at=refresh_token.expires_at,
+        )
         return refresh_token
-
-    def _cleanup_expired(self) -> None:
-        now = time.time()
-        self._pending_authorizations = {
-            key: value
-            for key, value in self._pending_authorizations.items()
-            if value.expires_at > now
-        }
-        self._authorization_codes = {
-            key: value
-            for key, value in self._authorization_codes.items()
-            if value.expires_at > now
-        }
-        self._access_tokens = {
-            key: value
-            for key, value in self._access_tokens.items()
-            if value.expires_at is None or value.expires_at > now
-        }
-        self._refresh_tokens = {
-            key: value
-            for key, value in self._refresh_tokens.items()
-            if value.expires_at is None or value.expires_at > now
-        }
 
     def _render_code_page(self, *, request_id: str, error: str | None = None) -> HTMLResponse:
         escaped_request_id = escape(request_id, quote=True)

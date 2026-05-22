@@ -39,17 +39,8 @@ class BackendReadTools(BackendToolBase):
     ) -> Any:
         """List and search invoices with optional filters.
 
-        The logged-in account has exactly one business/organization. Session auth automatically
-        scopes all results to that organization - no business name needed.
-
-        Parameters:
-        - customerName: name of the CUSTOMER (the buyer/client that was billed).
-          Use this whenever the user mentions a customer, client, school, college, or any
-          external party name. Supports case-insensitive partial matching.
-          Example: "invoices for keshavmahavidyalaya" -> customerName="keshavmahavidyalaya"
-        - customerId: the customer's database ID (use if you have it).
-        - status: filter by invoice status (DRAFT, SENT, PAID, OVERDUE, PARTIALLY_PAID, CANCELLED).
-        - search: free-text search across invoice number and customer name.
+        Results are scoped to the authenticated organization. Optional filters
+        include status, customer ID, customer name, free-text search, limit, and offset.
         """
 
         return await self._client.request(
@@ -72,19 +63,7 @@ class BackendReadTools(BackendToolBase):
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List ALL invoices for the currently logged-in business (no customer filter).
-
-        Each account has exactly one business. Session auth automatically identifies it -
-        no business name parameter is needed or accepted.
-
-        Use this ONLY for broad queries with no specific customer:
-          "show all my invoices", "list all invoices", "get all invoices"
-
-        DO NOT use when the user mentions any customer, client, school, college, or
-        external party name - use customer_invoice_list with customerName instead:
-          "get invoices for keshavmahavidyalaya" -> customer_invoice_list
-          "invoices for ABC School"              -> customer_invoice_list
-        """
+        """List invoices for the authenticated organization without a customer filter."""
 
         return await self._client.request(
             "GET",
@@ -106,27 +85,7 @@ class BackendReadTools(BackendToolBase):
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        """List invoices issued TO a specific customer, client, school, college, or business.
-
-        Use this whenever the user mentions any external party name - whether they call it
-        a "customer", "client", "business name", "school", "organization", or "company".
-        The logged-in account has one business; session auth handles the seller automatically.
-
-        Parameters:
-        - customerName: the CUSTOMER's name (the buyer). Use this for any of these phrases:
-            "business name = X"       -> customerName="X"
-            "for client X"            -> customerName="X"
-            "for school X"            -> customerName="X"
-            "for organization X"      -> customerName="X"
-          Supports case-insensitive partial matching, so short names work too.
-        - customerId: the customer's database ID (preferred if available).
-
-        Examples:
-          "get all invoices for business name = keshavmahavidyalaya"
-            -> customerName="keshavmahavidyalaya"
-          "show invoices for ABC School"
-            -> customerName="ABC School"
-        """
+        """List invoices for a specific customer by customer ID or customer name."""
 
         if not customerId and not customerName:
             return {
@@ -147,6 +106,8 @@ class BackendReadTools(BackendToolBase):
         )
 
     async def invoice_get(self, id: str) -> Any:
+        """Get one invoice by invoice ID."""
+
         return await self._client.request("GET", f"/api/mcp/backend/invoices/{id}")
 
 
@@ -157,7 +118,7 @@ class BackendReadTools(BackendToolBase):
         offset: int = 0,
         search: str | None = None,
     ) -> Any:
-        """List known customers from invoice history until a backend route exists."""
+        """List customers derived from invoices for the authenticated organization."""
 
         batch_size = 100
         target_count = max(offset, 0) + max(limit, 1)
@@ -206,10 +167,7 @@ class BackendReadTools(BackendToolBase):
             or has_more_invoices,
             "partial": has_more_invoices,
             "source": "invoice_history",
-            "note": (
-                "Derived from customers attached to invoices because GET /api/customers "
-                "is not implemented on the backend yet."
-            ),
+            "note": "Derived from customers attached to invoices.",
         }
 
     async def recurring_list(
@@ -218,6 +176,8 @@ class BackendReadTools(BackendToolBase):
         offset: int = 0,
         active: bool | None = None,
     ) -> Any:
+        """List recurring invoice templates for the authenticated organization."""
+
         recurring = await self._client.request("GET", "/api/mcp/backend/recurring")
         if active is not None and isinstance(recurring, list):
             recurring = [item for item in recurring if item.get("active") is active]
@@ -226,6 +186,8 @@ class BackendReadTools(BackendToolBase):
         return recurring
 
     async def recurring_get(self, id: str) -> Any:
+        """Get one recurring invoice template by ID."""
+
         return await self._client.request("GET", f"/api/mcp/backend/recurring/{id}")
 
     async def product_list(
@@ -237,8 +199,7 @@ class BackendReadTools(BackendToolBase):
     ) -> Any:
         """List products for the authenticated organization.
 
-        Use this for requests like "list all my products", "show catalog", or
-        "find products matching X". Supports free-text search and optional category id.
+        Supports free-text search, category ID, limit, and offset.
         """
 
         return await self._client.request(
@@ -283,6 +244,8 @@ class BackendReadTools(BackendToolBase):
         year: int,
         format: Literal["json", "csv"] = "json",
     ) -> Any:
+        """Generate a GSTR-1 report for a month and year."""
+
         return await self._client.request(
             "GET",
             "/api/mcp/backend/reports/gstr1",
@@ -302,4 +265,6 @@ class BackendReadTools(BackendToolBase):
         return missing_backend_endpoint("report_activity_log_list", "GET /api/activity-log")
 
     async def system_health_check(self) -> Any:
+        """Return backend health information for the authenticated MCP server."""
+
         return await self._client.request("GET", "/api/mcp/backend/health")

@@ -15,3 +15,5 @@ services:
         sync: false
       - key: INVOICE_VERIFY_CODE_URL
         sync: false
+      - key: DATABASE_URL
+        sync: false
