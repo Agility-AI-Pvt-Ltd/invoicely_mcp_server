@@ -213,6 +213,11 @@ class BackendReadTools(BackendToolBase):
             },
         )
 
+    async def expense_overview(self) -> Any:
+        """Return the business expenses dashboard overview for the authenticated organization."""
+
+        return await self._client.request("GET", "/api/mcp/expenses/summary")
+
     async def inventory_warehouse_list(self, limit: int = 50, offset: int = 0) -> Any:
         return missing_backend_endpoint(
             "inventory_warehouse_list",

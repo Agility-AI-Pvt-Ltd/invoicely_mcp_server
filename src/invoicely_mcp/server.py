@@ -40,6 +40,7 @@ class InvoicelyMcpServer:
             "recurring_list",
             "recurring_get",
             "product_list",
+            "expense_overview",
             "report_gstr1_generate",
             "system_health_check",
         }
@@ -58,6 +59,7 @@ class InvoicelyMcpServer:
         "recurring_list": "List Recurring Invoices",
         "recurring_get": "Get Recurring Invoice",
         "product_list": "List Products",
+        "expense_overview": "Get Expense Overview",
         "report_gstr1_generate": "Generate GSTR-1 Report",
         "system_health_check": "Check System Health",
         "invoice_create": "Create Invoice",
@@ -87,6 +89,7 @@ class InvoicelyMcpServer:
             "recurring_list",
             "recurring_get",
             "product_list",
+            "expense_overview",
             "report_gstr1_generate",
             "system_health_check",
         ),

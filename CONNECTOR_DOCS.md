@@ -13,7 +13,8 @@ the Invoicely backend and issues OAuth tokens to Claude.
 ## Available Tool Categories
 
 Read-only tools list and retrieve invoices, customers, recurring invoices,
-products, GSTR-1 reports, health information, and current account details.
+products, expense overviews, GSTR-1 reports, health information, and current
+account details.
 
 Mutating tools create invoices and customers, record payments, create payment
 links, create and update recurring invoices, send invoices by email or WhatsApp,

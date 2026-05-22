@@ -30,6 +30,7 @@ Replace `https://YOUR-MCP-SERVICE` with the deployed Render service origin.
 | `recurring_list` | List Recurring Invoices | `readOnlyHint: true` |
 | `recurring_get` | Get Recurring Invoice | `readOnlyHint: true` |
 | `product_list` | List Products | `readOnlyHint: true` |
+| `expense_overview` | Get Expense Overview | `readOnlyHint: true` |
 | `report_gstr1_generate` | Generate GSTR-1 Report | `readOnlyHint: true` |
 | `system_health_check` | Check System Health | `readOnlyHint: true` |
 | `invoice_create` | Create Invoice | `destructiveHint: true` |
@@ -69,8 +70,8 @@ backend routes are not implemented yet:
 2. Connect with OAuth.
 3. Generate an Invoicely verification code from the test Invoicely account.
 4. Paste the verification code into the connector login page.
-5. Verify read tools first, for example `auth_whoami`, `invoice_list`, and
-   `system_health_check`.
+5. Verify read tools first, for example `auth_whoami`, `invoice_list`,
+   `expense_overview`, and `system_health_check`.
 6. Verify mutating tools with test data only, for example `customer_create`,
    `invoice_create`, `payment_link_create`, and `recurring_delete`.
 

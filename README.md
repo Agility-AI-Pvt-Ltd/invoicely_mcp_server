@@ -184,6 +184,7 @@ Implemented backend-backed tools:
 - Customers: `customer_create`
 - Payments: `payment_record`, `payment_link_create`
 - Recurring invoices: `recurring_list`, `recurring_create`, `recurring_get`, `recurring_update`, `recurring_toggle_active`, `recurring_manual_run`, `recurring_delete`
+- Expenses: `expense_overview`
 - Reports and system: `report_gstr1_generate`, `storage_sign_upload_url`, `system_health_check`, `cron_process_recurring_invoices`
 - Communications: `invoice_send_email`, `invoice_send_whatsapp`
 
@@ -206,7 +207,7 @@ MCP_ENABLED_TOOL_GROUPS=update,delete
 
 Group mapping:
 
-- `read`: list/get/report/health tools such as `invoice_list`, `invoice_get`, `product_list`, `report_gstr1_generate`
+- `read`: list/get/report/health tools such as `invoice_list`, `invoice_get`, `product_list`, `expense_overview`, `report_gstr1_generate`
 - `create`: create/action-starting tools such as `invoice_create`, `customer_create`, `payment_record`, `storage_sign_upload_url`
 - `update`: mutating tools such as `invoice_update`, `recurring_update`, `invoice_send_email`, `invoice_send_whatsapp`
 - `delete`: destructive tools such as `recurring_delete`
