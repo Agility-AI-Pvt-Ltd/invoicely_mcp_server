@@ -213,7 +213,51 @@ class BackendCreateTools(BackendToolBase):
         quantity: float,
         note: str | None = None,
     ) -> Any:
-        """Transfer stock between two warehouses as a paired out/in movement."""
+        """Transfer stock between two warehouses as a paired out/in movement.
+
+        BEFORE calling this tool, ALWAYS guide the user through these steps
+        if they have not already provided all required IDs:
+
+        STEP 1 — Discover warehouses (if fromWarehouseId / toWarehouseId unknown):
+            Call inventory_warehouse_list and show the user the list.
+            Ask: "Which warehouse do you want to transfer FROM, and which one TO?"
+
+        STEP 2 — Discover product (if productId unknown):
+            Call product_list (or product_list with a search term) and show results.
+            Ask: "Which product do you want to transfer?"
+
+        STEP 3 — Check available stock (always recommended):
+            Call inventory_stock_get(productId) to show current stock per warehouse.
+            Warn the user if source stock is zero or lower than requested quantity.
+
+        STEP 4 — Confirm before executing:
+            Summarize the transfer to the user:
+            "Transfer <quantity> units of <product name> from <source> to <destination>. Proceed?"
+            Only call this tool after the user confirms.
+
+        STEP 5 — Execute the transfer:
+            Call this tool with the resolved IDs and quantity.
+            On success, tell the user:
+            - What was transferred and how much
+            - From/To warehouse names (not just IDs)
+            - That the destination warehouse has been notified
+            - The transfer ID for their records
+
+        ERROR HANDLING — if the transfer fails, explain clearly:
+            - "insufficient stock"     → source warehouse does not have enough units
+            - "Only physical goods"    → services/non-goods cannot be transferred
+            - "must be different"      → source and destination are the same
+            - "not available"          → user does not have access to that warehouse
+            - "not enabled"            → inventory tracking is off for this org (contact Admin)
+
+        NATURAL LANGUAGE — users may say things like:
+            "Move 50 bags of cement from Delhi to Mumbai"
+            "Transfer 100 units of Steel Rods to the Pune warehouse"
+        In that case resolve warehouse and product names using list calls before proceeding.
+
+        Optional note field: if the user mentions a reason (e.g. "monthly replenishment"),
+        include it as the note — it will be saved on the movement record.
+        """
 
         return await self._client.request(
             "POST",
