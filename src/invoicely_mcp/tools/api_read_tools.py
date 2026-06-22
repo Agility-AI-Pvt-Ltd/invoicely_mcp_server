@@ -111,6 +111,38 @@ class BackendReadTools(BackendToolBase):
 
         return await self._client.request("GET", f"/api/mcp/backend/invoices/{id}")
 
+    async def invoice_payments_overview(
+        self,
+        status: InvoiceStatus | None = None,
+        overdue: bool = False,
+        search: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Any:
+        """List unpaid / pending invoices with payment tracking and balance-due amounts.
+
+        Returns a summary of all outstanding invoices for the organization including:
+        - totalOutstanding: total money still owed across all pending invoices
+        - totalOverdue: money owed on overdue invoices specifically
+        - overdueCount: number of overdue invoices
+        - Per-invoice: balanceDue, totalPaid, isOverdue, customer, dueDate
+
+        Use overdue=True to see only overdue invoices.
+        Use status to filter to a specific status (PENDING, CONFIRMED, DISPATCHED,
+        PARTIALLY_PAID, OVERDUE).
+        """
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/invoices/payments",
+            query={
+                "status": status,
+                "overdue": "true" if overdue else None,
+                "search": search,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
 
 
     async def customer_list(
