@@ -8,8 +8,9 @@ from invoicely_mcp.backend_client import BackendApiClient
 
 
 InvoiceStatus = Literal[
-    "DRAFT",
-    "SENT",
+    "PENDING",
+    "CONFIRMED",
+    "DISPATCHED",
     "PARTIALLY_PAID",
     "PAID",
     "OVERDUE",

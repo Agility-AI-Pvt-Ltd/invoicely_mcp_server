@@ -75,6 +75,7 @@ class InvoicelyMcpServer:
             "inventory_warehouse_list",
             "inventory_stock_get",
             "inventory_movements_list",
+            "invoice_payments_overview",
             "report_gstr1_generate",
             "system_health_check",
         }
@@ -104,6 +105,7 @@ class InvoicelyMcpServer:
         "inventory_warehouse_list": "List Inventory Warehouses",
         "inventory_stock_get": "Get Product Stock",
         "inventory_movements_list": "List Inventory Movements",
+        "invoice_payments_overview": "Get Invoice Payments Overview",
         "report_gstr1_generate": "Generate GSTR-1 Report",
         "system_health_check": "Check System Health",
         "invoice_create": "Create Invoice",
@@ -157,6 +159,7 @@ class InvoicelyMcpServer:
             "inventory_warehouse_list",
             "inventory_stock_get",
             "inventory_movements_list",
+            "invoice_payments_overview",
             "report_gstr1_generate",
             "system_health_check",
         ),

@@ -22,6 +22,8 @@ TOOL_NAMES = frozenset(
         # subscriptions (read-only)
         "recurring_list",
         "recurring_get",
+        # invoice payments (read-only)
+        "invoice_payments_overview",
         # inventory
         "inventory_warehouse_list",
         "inventory_stock_get",
