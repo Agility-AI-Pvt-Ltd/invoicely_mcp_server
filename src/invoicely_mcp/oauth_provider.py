@@ -25,6 +25,8 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 
 from invoicely_mcp.oauth_store import OAuthStore, build_oauth_store, dump_model
 
+UserType = str
+
 
 @dataclass(frozen=True)
 class VerifiedCodeIdentity:
@@ -33,6 +35,7 @@ class VerifiedCodeIdentity:
     subject: str
     organization_id: str
     email: str | None
+    user_type: UserType
     backend_access_token: str
     backend_access_token_expires_at: int | None
 
@@ -52,6 +55,7 @@ class InvoicelyAuthorizationCode(AuthorizationCode):
     user_id: str
     organization_id: str
     email: str | None
+    user_type: UserType
     backend_access_token: str
     backend_access_token_expires_at: int | None
 
@@ -62,6 +66,7 @@ class InvoicelyRefreshToken(RefreshToken):
     user_id: str
     organization_id: str
     email: str | None
+    user_type: UserType
     backend_access_token: str
     backend_access_token_expires_at: int | None
 
@@ -72,6 +77,7 @@ class InvoicelyAccessToken(AccessToken):
     user_id: str
     organization_id: str
     email: str | None
+    user_type: UserType
     backend_access_token: str
     backend_access_token_expires_at: int | None
 
@@ -106,6 +112,7 @@ class InvoiceVerificationClient:
             "organization_id"
         )
         email = payload.get("email")
+        user_type = payload.get("userType") or payload.get("user_type") or payload.get("type")
         backend_access_token = payload.get("backendAccessToken") or payload.get(
             "backend_access_token"
         )
@@ -116,6 +123,8 @@ class InvoiceVerificationClient:
         if not isinstance(organization_id, str) or not organization_id:
             return None
         if email is not None and not isinstance(email, str):
+            return None
+        if user_type is not None and not isinstance(user_type, str):
             return None
         if (
             not isinstance(backend_access_token, str)
@@ -145,6 +154,7 @@ class InvoiceVerificationClient:
             subject=subject,
             organization_id=organization_id,
             email=email,
+            user_type=(user_type or "ADMIN").upper(),
             backend_access_token=backend_access_token,
             backend_access_token_expires_at=backend_access_token_expires_at,
         )
@@ -232,6 +242,7 @@ class InvoicelyOAuthProvider(
             user_id=authorization_code.user_id,
             organization_id=authorization_code.organization_id,
             email=authorization_code.email,
+            user_type=authorization_code.user_type,
             resource=authorization_code.resource,
             backend_access_token=authorization_code.backend_access_token,
             backend_access_token_expires_at=authorization_code.backend_access_token_expires_at,
@@ -242,6 +253,7 @@ class InvoicelyOAuthProvider(
             user_id=authorization_code.user_id,
             organization_id=authorization_code.organization_id,
             email=authorization_code.email,
+            user_type=authorization_code.user_type,
             backend_access_token=authorization_code.backend_access_token,
             backend_access_token_expires_at=authorization_code.backend_access_token_expires_at,
         )
@@ -276,6 +288,7 @@ class InvoicelyOAuthProvider(
             user_id=refresh_token.user_id,
             organization_id=refresh_token.organization_id,
             email=refresh_token.email,
+            user_type=refresh_token.user_type,
             resource=self.resource_url,
             backend_access_token=refresh_token.backend_access_token,
             backend_access_token_expires_at=refresh_token.backend_access_token_expires_at,
@@ -286,6 +299,7 @@ class InvoicelyOAuthProvider(
             user_id=refresh_token.user_id,
             organization_id=refresh_token.organization_id,
             email=refresh_token.email,
+            user_type=refresh_token.user_type,
             backend_access_token=refresh_token.backend_access_token,
             backend_access_token_expires_at=refresh_token.backend_access_token_expires_at,
         )
@@ -369,6 +383,7 @@ class InvoicelyOAuthProvider(
             user_id=identity.subject,
             organization_id=identity.organization_id,
             email=identity.email,
+            user_type=identity.user_type,
             backend_access_token=identity.backend_access_token,
             backend_access_token_expires_at=identity.backend_access_token_expires_at,
         )
@@ -401,6 +416,7 @@ class InvoicelyOAuthProvider(
                 "sub": access_token.user_id,
                 "org_id": access_token.organization_id,
                 "email": access_token.email,
+                "user_type": access_token.user_type,
                 "exp": access_token.expires_at,
             }
         )
@@ -413,6 +429,7 @@ class InvoicelyOAuthProvider(
         user_id: str,
         organization_id: str,
         email: str | None,
+        user_type: UserType,
         resource: str | None,
         backend_access_token: str,
         backend_access_token_expires_at: int | None,
@@ -427,6 +444,7 @@ class InvoicelyOAuthProvider(
             user_id=user_id,
             organization_id=organization_id,
             email=email,
+            user_type=user_type,
             backend_access_token=backend_access_token,
             backend_access_token_expires_at=backend_access_token_expires_at,
         )
@@ -446,6 +464,7 @@ class InvoicelyOAuthProvider(
         user_id: str,
         organization_id: str,
         email: str | None,
+        user_type: UserType,
         backend_access_token: str,
         backend_access_token_expires_at: int | None,
     ) -> InvoicelyRefreshToken:
@@ -458,6 +477,7 @@ class InvoicelyOAuthProvider(
             user_id=user_id,
             organization_id=organization_id,
             email=email,
+            user_type=user_type,
             backend_access_token=backend_access_token,
             backend_access_token_expires_at=backend_access_token_expires_at,
         )

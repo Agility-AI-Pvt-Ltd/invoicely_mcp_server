@@ -27,4 +27,5 @@ def get_current_backend_identity() -> dict[str, str | None] | None:
         "user_id": access_token.user_id,
         "organization_id": access_token.organization_id,
         "email": access_token.email,
+        "user_type": access_token.user_type,
     }

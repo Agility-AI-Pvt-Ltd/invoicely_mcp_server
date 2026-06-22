@@ -91,6 +91,7 @@ class BackendApiClient:
             "user_id": access_token.user_id,
             "organization_id": access_token.organization_id,
             "email": access_token.email,
+            "user_type": access_token.user_type,
             "scopes": list(access_token.scopes),
             "mcp_access_token_expires_at": access_token.expires_at,
             "backend_access_token_expires_at": backend_expires_at,
