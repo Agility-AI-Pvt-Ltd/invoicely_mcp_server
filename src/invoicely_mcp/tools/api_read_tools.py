@@ -295,9 +295,20 @@ class BackendReadTools(BackendToolBase):
         )
 
     async def expense_budget_list(self) -> Any:
-        """List expense budgets and current spend by category."""
+        """List expense budgets merged with current month's actual spending.
 
-        return await self._client.request("GET", "/api/mcp/backend/expenses/budgets")
+        Returns a rich budget overview including:
+        - summary: totalBudgeted, totalSpent, totalSurplus, overallUtilizationPct,
+                   overBudgetCategories, warningCategories, unbudgetedSpend
+        - categories: per-category breakdown with budgetLimit, currentMonthSpend,
+                      previousMonthSpend, surplus, utilizationPct (0-100), momChangePct,
+                      and status (ok / warning / over_budget / no_budget)
+
+        Works even when no budgets are configured — unbudgeted categories with actual
+        spend still appear under status='no_budget'.
+        """
+
+        return await self._client.request("GET", "/api/mcp/expenses/budgets")
 
     async def inventory_warehouse_list(self, limit: int = 50, offset: int = 0) -> Any:
         """List warehouses available to the authenticated MCP user."""
