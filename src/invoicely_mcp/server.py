@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
+from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import AnyHttpUrl, Field
@@ -21,6 +22,29 @@ from invoicely_mcp.public_pages import DOCS_HTML, PRIVACY_HTML
 from invoicely_mcp.tools.api_tools import BackendApiTools
 from invoicely_mcp.tools.invoice_tools import InvoiceLineItem, InvoiceTools, InvoiceTotal
 from invoicely_mcp.tools.math_tools import MathTools
+from invoicely_mcp.tools.role_access import (
+    get_current_user_type,
+    is_tool_allowed_for_user_type,
+)
+
+
+class RoleAwareFastMCP(FastMCP):
+    """FastMCP server that filters tools by authenticated Invoicely user type."""
+
+    async def list_tools(self):
+        user_type = get_current_user_type()
+        tools = await super().list_tools()
+        return [
+            tool
+            for tool in tools
+            if is_tool_allowed_for_user_type(tool.name, user_type)
+        ]
+
+    async def call_tool(self, name: str, arguments: dict):
+        user_type = get_current_user_type()
+        if not is_tool_allowed_for_user_type(name, user_type):
+            raise ToolError(f"{name} is not available for {user_type} users")
+        return await super().call_tool(name, arguments)
 
 
 class InvoicelyMcpServer:
@@ -46,6 +70,9 @@ class InvoicelyMcpServer:
             "get_income_by_category",
             "get_expenses_by_category",
             "expense_budget_list",
+            "inventory_warehouse_list",
+            "inventory_stock_get",
+            "inventory_movements_list",
             "report_gstr1_generate",
             "system_health_check",
         }
@@ -70,6 +97,9 @@ class InvoicelyMcpServer:
         "get_income_by_category": "Get Income By Category",
         "get_expenses_by_category": "Get Expenses By Category",
         "expense_budget_list": "List Expense Budgets",
+        "inventory_warehouse_list": "List Inventory Warehouses",
+        "inventory_stock_get": "Get Product Stock",
+        "inventory_movements_list": "List Inventory Movements",
         "report_gstr1_generate": "Generate GSTR-1 Report",
         "system_health_check": "Check System Health",
         "invoice_create": "Create Invoice",
@@ -79,6 +109,7 @@ class InvoicelyMcpServer:
         "recurring_create": "Create Recurring Invoice",
         "recurring_manual_run": "Run Recurring Invoice",
         "storage_sign_upload_url": "Create Upload URL",
+        "inventory_movement_record": "Record Inventory Movement",
         "invoice_update": "Update Invoice",
         "recurring_update": "Update Recurring Invoice",
         "recurring_toggle_active": "Toggle Recurring Invoice",
@@ -112,6 +143,9 @@ class InvoicelyMcpServer:
             "get_income_by_category",
             "get_expenses_by_category",
             "expense_budget_list",
+            "inventory_warehouse_list",
+            "inventory_stock_get",
+            "inventory_movements_list",
             "report_gstr1_generate",
             "system_health_check",
         ),
@@ -127,6 +161,7 @@ class InvoicelyMcpServer:
             "add_income",
             "add_expense",
             "expense_budget_upsert",
+            "inventory_movement_record",
         ),
         "update": (
             "invoice_update",
@@ -170,7 +205,7 @@ class InvoicelyMcpServer:
         self.mcp.run(transport=transport)
 
     def _build_mcp(self) -> FastMCP:
-        return FastMCP(
+        return RoleAwareFastMCP(
             name=self.config.resource_name,
             json_response=True,
             stateless_http=True,
@@ -252,7 +287,7 @@ class InvoicelyMcpServer:
         for group_name in self.config.enabled_tool_groups:
             tool_names.extend(self._BACKEND_TOOL_GROUPS.get(group_name, ()))
 
-        for tool_name in tool_names:
+        for tool_name in dict.fromkeys(tool_names):
             self.mcp.tool(**self._tool_metadata(tool_name))(
                 getattr(self._api_tools, tool_name)
             )
