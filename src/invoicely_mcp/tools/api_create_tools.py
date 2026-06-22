@@ -7,6 +7,8 @@ from typing import Any
 from invoicely_mcp.tools.api_common import (
     BackendToolBase,
     ExpenseLedgerKind,
+    InventoryMovementType,
+    ProductKind,
     RecurringInterval,
     body_without_none,
     missing_backend_endpoint,
@@ -62,7 +64,7 @@ class BackendCreateTools(BackendToolBase):
 
         return await self._client.request(
             "POST",
-            "/api/mcp/backend/customers",
+            "/api/mcp/customers",
             json_body=body_without_none(
                 name=name,
                 stateCode=stateCode,
@@ -146,7 +148,7 @@ class BackendCreateTools(BackendToolBase):
     async def product_create(
         self,
         name: str,
-        productKind: str = "GOOD",
+        productKind: ProductKind = "GOOD",
         price: float = 0,
         description: str | None = None,
         sku: str | None = None,
@@ -154,21 +156,75 @@ class BackendCreateTools(BackendToolBase):
         taxRate: float | None = None,
         unit: str | None = None,
         categoryId: str | None = None,
+        costPrice: float | None = None,
+        mrp: float | None = None,
         imageUrls: list[str] | None = None,
     ) -> Any:
-        return missing_backend_endpoint("product_create", "POST /api/products")
+        """Create a product or service in the authenticated organization catalog."""
+
+        return await self._client.request(
+            "POST",
+            "/api/mcp/products",
+            json_body=body_without_none(
+                name=name,
+                productKind=productKind,
+                price=price,
+                description=description,
+                sku=sku,
+                hsnCode=hsnCode,
+                taxRate=taxRate,
+                unit=unit,
+                categoryId=categoryId,
+                costPrice=costPrice,
+                mrp=mrp,
+                imageUrls=imageUrls,
+            ),
+        )
 
     async def inventory_movement_record(
         self,
         productId: str,
         warehouseId: str,
-        type: str,
+        type: InventoryMovementType,
+        quantity: float,
+        note: str | None = None,
+        idempotencyKey: str | None = None,
+    ) -> Any:
+        """Record a stock movement and update on-hand inventory."""
+
+        return await self._client.request(
+            "POST",
+            "/api/mcp/inventory/movements",
+            json_body=body_without_none(
+                productId=productId,
+                warehouseId=warehouseId,
+                type=type,
+                quantity=quantity,
+                note=note,
+                idempotencyKey=idempotencyKey,
+            ),
+        )
+
+    async def inventory_transfer_create(
+        self,
+        fromWarehouseId: str,
+        toWarehouseId: str,
+        productId: str,
         quantity: float,
         note: str | None = None,
     ) -> Any:
-        return missing_backend_endpoint(
-            "inventory_movement_record",
-            "POST /api/inventory/movements",
+        """Transfer stock between two warehouses as a paired out/in movement."""
+
+        return await self._client.request(
+            "POST",
+            "/api/mcp/inventory/transfers",
+            json_body=body_without_none(
+                fromWarehouseId=fromWarehouseId,
+                toWarehouseId=toWarehouseId,
+                productId=productId,
+                quantity=quantity,
+                note=note,
+            ),
         )
 
     async def invoice_send_email(

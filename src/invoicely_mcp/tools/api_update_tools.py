@@ -7,6 +7,7 @@ from typing import Any
 from invoicely_mcp.tools.api_common import (
     BackendToolBase,
     ExpenseLedgerKind,
+    ProductKind,
     RecurringInterval,
     body_without_none,
     missing_backend_endpoint,
@@ -102,7 +103,21 @@ class BackendUpdateTools(BackendToolBase):
         address: str | None = None,
         isRegistered: bool | None = None,
     ) -> Any:
-        return missing_backend_endpoint("customer_update", "PATCH /api/customers/[id]")
+        """Update a customer for the authenticated organization."""
+
+        return await self._client.request(
+            "PATCH",
+            f"/api/mcp/customers/{id}",
+            json_body=body_without_none(
+                name=name,
+                email=email,
+                phone=phone,
+                gstin=gstin,
+                stateCode=stateCode,
+                address=address,
+                isRegistered=isRegistered,
+            ),
+        )
 
     async def payment_gateway_config_upsert(
         self,
@@ -164,8 +179,63 @@ class BackendUpdateTools(BackendToolBase):
             return {"id": id, **result, "changed": True}
         return result
 
-    async def product_update(self, id: str, updates: dict[str, Any]) -> Any:
-        return missing_backend_endpoint("product_update", "PATCH /api/products/[id]")
+    async def product_update(
+        self,
+        id: str,
+        name: str | None = None,
+        productKind: ProductKind | None = None,
+        price: float | None = None,
+        description: str | None = None,
+        sku: str | None = None,
+        hsnCode: str | None = None,
+        taxRate: float | None = None,
+        unit: str | None = None,
+        categoryId: str | None = None,
+        costPrice: float | None = None,
+        mrp: float | None = None,
+        imageUrls: list[str] | None = None,
+    ) -> Any:
+        """Update a product by product ID."""
+
+        return await self._client.request(
+            "PATCH",
+            f"/api/mcp/products/{id}",
+            json_body=body_without_none(
+                name=name,
+                productKind=productKind,
+                price=price,
+                description=description,
+                sku=sku,
+                hsnCode=hsnCode,
+                taxRate=taxRate,
+                unit=unit,
+                categoryId=categoryId,
+                costPrice=costPrice,
+                mrp=mrp,
+                imageUrls=imageUrls,
+            ),
+        )
+
+    async def inventory_stock_set(
+        self,
+        productId: str,
+        warehouseId: str,
+        quantityOnHand: float,
+        reorderPoint: float | None = None,
+        note: str | None = None,
+    ) -> Any:
+        """Set stock quantity for a product in an accessible warehouse."""
+
+        return await self._client.request(
+            "PATCH",
+            f"/api/mcp/inventory/stock/{productId}",
+            json_body=body_without_none(
+                warehouseId=warehouseId,
+                quantityOnHand=quantityOnHand,
+                reorderPoint=reorderPoint,
+                note=note,
+            ),
+        )
 
     async def ledger_entry_update(
         self,
