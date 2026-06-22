@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from invoicely_mcp.tools.api_common import (
     ExpenseLedgerKind,
+    InventoryMovementType,
     InvoiceStatus,
+    ProductKind,
     RecurringInterval,
 )
 from invoicely_mcp.tools.api_create_tools import BackendCreateTools
@@ -30,6 +32,8 @@ class BackendApiTools(
 __all__ = [
     "BackendApiTools",
     "ExpenseLedgerKind",
+    "InventoryMovementType",
     "InvoiceStatus",
+    "ProductKind",
     "RecurringInterval",
 ]

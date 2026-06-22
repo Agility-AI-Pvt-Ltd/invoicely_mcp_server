@@ -119,57 +119,18 @@ class BackendReadTools(BackendToolBase):
         offset: int = 0,
         search: str | None = None,
     ) -> Any:
-        """List customers derived from invoices for the authenticated organization."""
+        """List customers for the authenticated organization."""
 
-        batch_size = 100
-        target_count = max(offset, 0) + max(limit, 1)
-        invoice_offset = 0
-        pages_fetched = 0
-        max_pages = 10
-        customer_map: dict[str, dict[str, Any]] = {}
-        has_more_invoices = False
+        return await self._client.request(
+            "GET",
+            "/api/mcp/customers",
+            query={"limit": limit, "offset": offset, "search": search},
+        )
 
-        while len(customer_map) < target_count and pages_fetched < max_pages:
-            response = await self._client.request(
-                "GET",
-                "/api/mcp/invoices",
-                query={
-                    "customerName": search,
-                    "limit": batch_size,
-                    "offset": invoice_offset,
-                },
-            )
+    async def customer_get(self, id: str) -> Any:
+        """Get one customer by customer ID."""
 
-            invoices = response.get("invoices", []) if isinstance(response, dict) else []
-            for invoice in invoices:
-                customer = invoice.get("customer")
-                if not isinstance(customer, dict):
-                    continue
-                customer_key = str(customer.get("id") or customer.get("name") or "")
-                if customer_key:
-                    customer_map.setdefault(customer_key, customer)
-
-            has_more_invoices = (
-                bool(response.get("hasMore")) if isinstance(response, dict) else False
-            )
-            if not invoices or not has_more_invoices:
-                break
-
-            invoice_offset += batch_size
-            pages_fetched += 1
-
-        customers = list(customer_map.values())
-        paginated_customers = customers[max(offset, 0) : max(offset, 0) + max(limit, 1)]
-
-        return {
-            "customers": paginated_customers,
-            "total": len(customers),
-            "hasMore": max(offset, 0) + len(paginated_customers) < len(customers)
-            or has_more_invoices,
-            "partial": has_more_invoices,
-            "source": "invoice_history",
-            "note": "Derived from customers attached to invoices.",
-        }
+        return await self._client.request("GET", f"/api/mcp/customers/{id}")
 
     async def recurring_list(
         self,
@@ -213,6 +174,11 @@ class BackendReadTools(BackendToolBase):
                 "search": search,
             },
         )
+
+    async def product_get(self, id: str) -> Any:
+        """Get one product by product ID, including category and stock rows."""
+
+        return await self._client.request("GET", f"/api/mcp/products/{id}")
 
     async def expense_overview(self) -> Any:
         """Return the business expenses dashboard overview for the authenticated organization."""
@@ -302,15 +268,20 @@ class BackendReadTools(BackendToolBase):
         return await self._client.request("GET", "/api/mcp/backend/expenses/budgets")
 
     async def inventory_warehouse_list(self, limit: int = 50, offset: int = 0) -> Any:
-        return missing_backend_endpoint(
-            "inventory_warehouse_list",
-            "GET /api/inventory/warehouses",
+        """List warehouses available to the authenticated MCP user."""
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/inventory/warehouses",
+            query={"limit": limit, "offset": offset},
         )
 
     async def inventory_stock_get(self, productId: str) -> Any:
-        return missing_backend_endpoint(
-            "inventory_stock_get",
-            "GET /api/inventory/stock/[productId]",
+        """Get stock quantities for one product across accessible warehouses."""
+
+        return await self._client.request(
+            "GET",
+            f"/api/mcp/inventory/stock/{productId}",
         )
 
     async def inventory_movements_list(
@@ -321,9 +292,18 @@ class BackendReadTools(BackendToolBase):
         limit: int = 50,
         offset: int = 0,
     ) -> Any:
-        return missing_backend_endpoint(
-            "inventory_movements_list",
-            "GET /api/inventory/movements",
+        """List stock movements across accessible warehouses."""
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/inventory/movements",
+            query={
+                "productId": productId,
+                "warehouseId": warehouseId,
+                "type": type,
+                "limit": limit,
+                "offset": offset,
+            },
         )
 
     async def report_gstr1_generate(

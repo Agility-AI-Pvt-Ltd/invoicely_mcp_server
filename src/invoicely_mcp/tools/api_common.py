@@ -17,6 +17,15 @@ InvoiceStatus = Literal[
 ]
 RecurringInterval = Literal["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"]
 ExpenseLedgerKind = Literal["INCOME", "EXPENSE"]
+ProductKind = Literal["GOOD", "SERVICE"]
+InventoryMovementType = Literal[
+    "SALE",
+    "SALE_REVERSAL",
+    "ADJUSTMENT",
+    "INITIAL",
+    "TRANSFER_OUT",
+    "TRANSFER_IN",
+]
 
 
 def body_without_none(**values: Any) -> dict[str, Any]:
