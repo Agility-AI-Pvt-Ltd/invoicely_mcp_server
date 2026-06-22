@@ -6,10 +6,23 @@ TOOL_NAMES = frozenset(
         "multiply",
         "invoice_total",
         "auth_whoami",
+        # finance / expenses (read + write)
         "expense_overview",
         "get_expense_summary",
+        "list_ledger_entries",
+        "get_income_by_category",
+        "get_expenses_by_category",
+        "expense_budget_list",
+        "add_income",
+        "add_expense",
+        "add_ledger_entry",
+        # products
         "product_list",
         "product_get",
+        # subscriptions (read-only)
+        "recurring_list",
+        "recurring_get",
+        # inventory
         "inventory_warehouse_list",
         "inventory_stock_get",
         "inventory_movements_list",
