@@ -7,6 +7,7 @@ from typing import Any
 from invoicely_mcp.tools.api_common import (
     BackendToolBase,
     ExpenseLedgerKind,
+    ManualInvoiceStatus,
     ProductKind,
     RecurringInterval,
     body_without_none,
@@ -90,6 +91,21 @@ class BackendUpdateTools(BackendToolBase):
                 notes=notes,
                 placeOfSupply=placeOfSupply,
             ),
+        )
+
+    async def invoice_status_update(self, id: str, status: ManualInvoiceStatus) -> Any:
+        """Change an invoice's status to DRAFT, SENT, or OVERDUE.
+
+        Paid statuses cannot be set here: use payment_record, which updates the
+        status from the amount paid. To cancel an invoice use invoice_cancel,
+        which records a reason. A PAID or CANCELLED invoice cannot be moved
+        back to an open status.
+        """
+
+        return await self._client.request(
+            "PATCH",
+            f"/api/mcp/backend/invoices/{id}/status",
+            json_body={"status": status},
         )
 
     async def customer_update(

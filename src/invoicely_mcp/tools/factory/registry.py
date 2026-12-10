@@ -9,6 +9,7 @@ TOOL_NAMES = frozenset(
         "invoice_list",
         "business_invoice_list",
         "invoice_get",
+        "invoice_pdf_get",
         "product_list",
         "product_get",
         "product_create",

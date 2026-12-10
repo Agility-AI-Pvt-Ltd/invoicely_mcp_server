@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import base64
+import re
 from typing import Any, Literal
+
+from mcp.types import BlobResourceContents, CallToolResult, EmbeddedResource, TextContent
 
 from invoicely_mcp.tools.api_common import (
     BackendToolBase,
     ExpenseLedgerKind,
+    ExpenseReportGranularity,
     InvoiceStatus,
+    PdfTemplate,
     missing_backend_endpoint,
 )
 
@@ -111,39 +117,58 @@ class BackendReadTools(BackendToolBase):
 
         return await self._client.request("GET", f"/api/mcp/backend/invoices/{id}")
 
-    async def invoice_payments_overview(
+    async def invoice_pdf_get(
         self,
-        status: InvoiceStatus | None = None,
-        overdue: bool = False,
-        search: str | None = None,
-        limit: int = 50,
-        offset: int = 0,
-    ) -> Any:
-        """List unpaid / pending invoices with payment tracking and balance-due amounts.
+        id: str,
+        template: PdfTemplate | None = None,
+    ) -> CallToolResult:
+        """Download an invoice as a PDF document.
 
-        Returns a summary of all outstanding invoices for the organization including:
-        - totalOutstanding: total money still owed across all pending invoices
-        - totalOverdue: money owed on overdue invoices specifically
-        - overdueCount: number of overdue invoices
-        - Per-invoice: balanceDue, totalPaid, isOverdue, customer, dueDate
-
-        Use overdue=True to see only overdue invoices.
-        Use status to filter to a specific status (PENDING, CONFIRMED, DISPATCHED,
-        PARTIALLY_PAID, OVERDUE).
+        Returns the rendered PDF as an embedded file. template overrides the
+        invoice's saved template (modern, classic, minimal, or tax); omit it to
+        use the invoice's or organization's default.
         """
 
-        return await self._client.request(
+        response = await self._client.request_bytes(
             "GET",
-            "/api/mcp/invoices/payments",
-            query={
-                "status": status,
-                "overdue": "true" if overdue else None,
-                "search": search,
-                "limit": limit,
-                "offset": offset,
-            },
+            f"/api/mcp/backend/invoices/{id}/pdf",
+            query={"template": template},
+            accept="application/pdf",
         )
+        content_type = response.headers.get("content-type", "")
+        if "application/pdf" not in content_type:
+            return CallToolResult(
+                isError=True,
+                content=[
+                    TextContent(
+                        type="text",
+                        text=f"Expected a PDF but the backend returned {content_type or 'no content type'}.",
+                    )
+                ],
+            )
 
+        filename = f"{id}.pdf"
+        disposition = response.headers.get("content-disposition", "")
+        match = re.search(r'filename="?([^";]+)"?', disposition)
+        if match:
+            filename = match.group(1)
+
+        return CallToolResult(
+            content=[
+                TextContent(
+                    type="text",
+                    text=f"Invoice PDF {filename} ({len(response.content)} bytes).",
+                ),
+                EmbeddedResource(
+                    type="resource",
+                    resource=BlobResourceContents(
+                        uri=f"invoicely://invoices/{id}/pdf",
+                        mimeType="application/pdf",
+                        blob=base64.b64encode(response.content).decode("ascii"),
+                    ),
+                ),
+            ]
+        )
 
     async def customer_list(
         self,
@@ -295,20 +320,49 @@ class BackendReadTools(BackendToolBase):
         )
 
     async def expense_budget_list(self) -> Any:
-        """List expense budgets merged with current month's actual spending.
+        """List expense budgets with the current month's actual spending.
 
-        Returns a rich budget overview including:
-        - summary: totalBudgeted, totalSpent, totalSurplus, overallUtilizationPct,
-                   overBudgetCategories, warningCategories, unbudgetedSpend
-        - categories: per-category breakdown with budgetLimit, currentMonthSpend,
-                      previousMonthSpend, surplus, utilizationPct (0-100), momChangePct,
-                      and status (ok / warning / over_budget / no_budget)
-
-        Works even when no budgets are configured — unbudgeted categories with actual
-        spend still appear under status='no_budget'.
+        Returns {"budgets": [{id, category, limit, actual}, ...]} where `limit` is
+        the configured monthly budget and `actual` is the category's EXPENSE
+        ledger total for the current UTC month. Only categories that have a
+        budget configured are included; the list is empty when none exist.
         """
 
-        return await self._client.request("GET", "/api/mcp/expenses/budgets")
+        return await self._client.request("GET", "/api/mcp/backend/expenses/budgets")
+
+    async def expense_report(
+        self,
+        granularity: ExpenseReportGranularity = "quarterly",
+    ) -> Any:
+        """Return income vs expense totals per period for trend analysis.
+
+        Returns {"granularity", "periods": [{"period", "income", "expenses"}]},
+        oldest first, covering January 1 three years ago to today. income is
+        income ledger entries plus invoice payments received; expenses is
+        expense ledger entries. granularity is monthly, quarterly (default), or
+        annual. Use it for questions like "how did spending change quarter over
+        quarter?".
+        """
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/backend/expenses/report",
+            query={"granularity": granularity},
+        )
+
+    async def expense_daily_totals(self, year: int | None = None) -> Any:
+        """Return total expense spend for each day of a year.
+
+        Returns {"year", "days": [{"date": "YYYY-MM-DD", "amount"}]}, listing
+        only days with spending. Defaults to the current year. Useful for
+        spotting spending spikes or busy periods.
+        """
+
+        return await self._client.request(
+            "GET",
+            "/api/mcp/backend/expenses/heatmap",
+            query={"year": year},
+        )
 
     async def inventory_warehouse_list(self, limit: int = 50, offset: int = 0) -> Any:
         """List warehouses available to the authenticated MCP user."""

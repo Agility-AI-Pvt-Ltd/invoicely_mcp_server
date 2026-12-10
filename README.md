@@ -37,8 +37,8 @@ Public pages:
 
 ## Tool Summary
 
-The default `MCP_ENABLED_TOOL_GROUPS=all` configuration registers 41 tools:
-3 local utility tools plus 38 authenticated backend tools.
+The default `MCP_ENABLED_TOOL_GROUPS=all` configuration registers 61 tools:
+3 local utility tools plus 58 authenticated backend tools.
 
 ### Local Utility Tools
 
@@ -57,6 +57,11 @@ The default `MCP_ENABLED_TOOL_GROUPS=all` configuration registers 41 tools:
 | `business_invoice_list` | List organization invoices without a customer filter |
 | `customer_invoice_list` | List invoices for a specific customer by customer ID or name |
 | `invoice_get` | Get one invoice by ID |
+| `invoice_pdf_get` | Download an invoice as a PDF (embedded file), optionally with a chosen template |
+| `invoice_payments_overview` | List invoices with money still owing: balance due, days overdue, outstanding and overdue totals |
+| `receivables_aging` | Group money owed into current / 1-30 / 31-60 / 61-90 / 90+ days overdue, overall and per customer |
+| `customer_statement` | Account statement for one customer: invoices, payments, balance due, overdue amount |
+| `sales_summary` | Invoiced, collected, average invoice, and top customers for a period, plus outstanding/overdue today |
 | `customer_list` | List customers derived from invoice history |
 | `recurring_list` | List recurring invoice templates |
 | `recurring_get` | Get one recurring invoice template |
@@ -67,6 +72,8 @@ The default `MCP_ENABLED_TOOL_GROUPS=all` configuration registers 41 tools:
 | `get_income_by_category` | List income ledger entries with category totals |
 | `get_expenses_by_category` | List expense ledger entries with category totals |
 | `expense_budget_list` | List expense budgets and current spend by category |
+| `expense_report` | Income vs expense totals per month, quarter, or year |
+| `expense_daily_totals` | Total expense spend per day for a year |
 | `report_gstr1_generate` | Generate a GSTR-1 report for a month and year |
 | `system_health_check` | Return backend health information |
 
@@ -91,6 +98,7 @@ The default `MCP_ENABLED_TOOL_GROUPS=all` configuration registers 41 tools:
 | Tool | Description |
 |------|-------------|
 | `invoice_update` | Update an existing invoice |
+| `invoice_status_update` | Set an invoice's status to DRAFT, SENT, or OVERDUE |
 | `recurring_update` | Update a recurring invoice template |
 | `recurring_toggle_active` | Toggle a recurring invoice template active or inactive |
 | `invoice_send_email` | Send an invoice by email |
@@ -102,6 +110,7 @@ The default `MCP_ENABLED_TOOL_GROUPS=all` configuration registers 41 tools:
 
 | Tool | Description |
 |------|-------------|
+| `invoice_cancel` | Cancel an invoice with a required remark (kept as CANCELLED, not deleted) |
 | `recurring_delete` | Delete a recurring invoice template |
 | `ledger_entry_delete` | Delete an income or expense ledger entry |
 | `expense_budget_delete` | Delete an expense budget |
@@ -133,6 +142,7 @@ current tool group map.
 │       ├── api_create_tools.py      # Create/action backend tools
 │       ├── api_update_tools.py      # Update/action backend tools
 │       ├── api_delete_tools.py      # Delete backend tools
+│       ├── api_insight_tools.py     # Receivables, statements, sales summary (computed from invoices)
 │       └── api_common.py            # Shared backend tool types/helpers
 ├── CONNECTOR_DOCS.md                # Markdown version of public connector docs
 ├── PRIVACY.md                       # Markdown privacy policy

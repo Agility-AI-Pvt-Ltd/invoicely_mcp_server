@@ -76,6 +76,12 @@ class InvoicelyMcpServer:
             "inventory_stock_get",
             "inventory_movements_list",
             "invoice_payments_overview",
+            "invoice_pdf_get",
+            "expense_report",
+            "expense_daily_totals",
+            "receivables_aging",
+            "customer_statement",
+            "sales_summary",
             "report_gstr1_generate",
             "system_health_check",
         }
@@ -135,6 +141,14 @@ class InvoicelyMcpServer:
         "recurring_delete": "Delete Recurring Invoice",
         "ledger_entry_delete": "Delete Ledger Entry",
         "expense_budget_delete": "Delete Expense Budget",
+        "invoice_pdf_get": "Download Invoice PDF",
+        "expense_report": "Get Income And Expense Report",
+        "expense_daily_totals": "Get Daily Expense Totals",
+        "receivables_aging": "Get Receivables Aging",
+        "customer_statement": "Get Customer Statement",
+        "sales_summary": "Get Sales Summary",
+        "invoice_status_update": "Update Invoice Status",
+        "invoice_cancel": "Cancel Invoice",
     }
 
     _BACKEND_TOOL_GROUPS: dict[str, tuple[str, ...]] = {
@@ -160,6 +174,12 @@ class InvoicelyMcpServer:
             "inventory_stock_get",
             "inventory_movements_list",
             "invoice_payments_overview",
+            "invoice_pdf_get",
+            "expense_report",
+            "expense_daily_totals",
+            "receivables_aging",
+            "customer_statement",
+            "sales_summary",
             "report_gstr1_generate",
             "system_health_check",
         ),
@@ -181,6 +201,7 @@ class InvoicelyMcpServer:
         ),
         "update": (
             "invoice_update",
+            "invoice_status_update",
             "customer_update",
             "recurring_update",
             "recurring_toggle_active",
@@ -192,6 +213,7 @@ class InvoicelyMcpServer:
             "ledger_entry_update",
         ),
         "delete": (
+            "invoice_cancel",
             "recurring_delete",
             "ledger_entry_delete",
             "expense_budget_delete",
