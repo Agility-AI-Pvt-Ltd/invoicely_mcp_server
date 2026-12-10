@@ -13,6 +13,8 @@ TOOL_NAMES = frozenset(
         "get_income_by_category",
         "get_expenses_by_category",
         "expense_budget_list",
+        "expense_report",
+        "expense_daily_totals",
         "add_income",
         "add_expense",
         "add_ledger_entry",

@@ -7,15 +7,23 @@ from typing import Any, Literal
 from invoicely_mcp.backend_client import BackendApiClient
 
 
+# Must match the InvoiceStatus enum in the invoice app's Prisma schema; the
+# backend silently ignores status filters it does not recognise.
 InvoiceStatus = Literal[
-    "PENDING",
-    "CONFIRMED",
-    "DISPATCHED",
+    "DRAFT",
+    "SENT",
     "PARTIALLY_PAID",
     "PAID",
     "OVERDUE",
     "CANCELLED",
 ]
+# Statuses a user may set by hand (paid states come from recording payments,
+# cancellation goes through invoice_cancel so a remark is captured).
+ManualInvoiceStatus = Literal["DRAFT", "SENT", "OVERDUE"]
+# Statuses the app's dashboard counts as still owing money.
+OPEN_INVOICE_STATUSES: tuple[str, ...] = ("DRAFT", "SENT", "PARTIALLY_PAID", "OVERDUE")
+PdfTemplate = Literal["modern", "classic", "minimal", "tax"]
+ExpenseReportGranularity = Literal["monthly", "quarterly", "annual"]
 RecurringInterval = Literal["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"]
 ExpenseLedgerKind = Literal["INCOME", "EXPENSE"]
 ProductKind = Literal["GOOD", "SERVICE"]

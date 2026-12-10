@@ -16,6 +16,7 @@ from invoicely_mcp.tools.api_common import (
 )
 from invoicely_mcp.tools.api_create_tools import BackendCreateTools
 from invoicely_mcp.tools.api_delete_tools import BackendDeleteTools
+from invoicely_mcp.tools.api_insight_tools import BackendInsightTools
 from invoicely_mcp.tools.api_read_tools import BackendReadTools
 from invoicely_mcp.tools.api_update_tools import BackendUpdateTools
 
@@ -25,6 +26,7 @@ class BackendApiTools(
     BackendCreateTools,
     BackendUpdateTools,
     BackendDeleteTools,
+    BackendInsightTools,
 ):
     """Tool handlers that call the existing Next.js backend APIs."""
 

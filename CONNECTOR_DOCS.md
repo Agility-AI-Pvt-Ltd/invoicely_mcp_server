@@ -14,10 +14,12 @@ the Invoicely backend and issues OAuth tokens to Claude.
 
 Read-only tools list and retrieve invoices, customers, recurring invoices,
 products, expense overviews, ledger entries, income and expense category
-summaries, budgets, GSTR-1 reports, health information, and current account
-details.
+summaries, budgets, income vs expense reports, daily expense totals, invoice
+PDFs, receivables and aging, customer statements, sales summaries, GSTR-1
+reports, health information, and current account details.
 
-Mutating tools create invoices and customers, record payments, create payment
+Mutating tools create invoices and customers, update invoice status,
+cancel invoices with a remark, record payments, create payment
 links, create and update recurring invoices, send invoices by email or WhatsApp,
 create upload URLs, process due recurring invoices, add and update ledger
 entries, manage budgets, and delete recurring invoice templates.

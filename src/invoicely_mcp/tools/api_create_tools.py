@@ -60,11 +60,17 @@ class BackendCreateTools(BackendToolBase):
         address: str | None = None,
         isRegistered: bool = False,
     ) -> Any:
-        """Create a customer for the authenticated organization."""
+        """Create a customer for the authenticated organization.
+
+        stateCode is the 2-digit GST state code (e.g. "27" for Maharashtra).
+        phone must be 10 digits and gstin 15 uppercase letters/digits when
+        given. Customer names are unique per organization (case-insensitive);
+        a duplicate name is rejected.
+        """
 
         return await self._client.request(
             "POST",
-            "/api/mcp/customers",
+            "/api/mcp/backend/customers",
             json_body=body_without_none(
                 name=name,
                 stateCode=stateCode,

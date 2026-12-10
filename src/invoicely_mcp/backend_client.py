@@ -49,7 +49,43 @@ class BackendApiClient:
         authorization: str | None = None,
         extra_headers: dict[str, str] | None = None,
     ) -> Any:
-        headers: dict[str, str] = {"Accept": "application/json"}
+        response = await self._send(
+            method,
+            path,
+            query=query,
+            json_body=json_body,
+            accept="application/json",
+            require_auth=require_auth,
+            authorization=authorization,
+            extra_headers=extra_headers,
+        )
+        return self._decode_response(response)
+
+    async def request_bytes(
+        self,
+        method: str,
+        path: str,
+        *,
+        query: dict[str, Any] | None = None,
+        accept: str = "*/*",
+    ) -> httpx.Response:
+        """Perform an authenticated request and return the raw response (e.g. a PDF)."""
+
+        return await self._send(method, path, query=query, accept=accept)
+
+    async def _send(
+        self,
+        method: str,
+        path: str,
+        *,
+        query: dict[str, Any] | None = None,
+        json_body: dict[str, Any] | None = None,
+        accept: str,
+        require_auth: bool = True,
+        authorization: str | None = None,
+        extra_headers: dict[str, str] | None = None,
+    ) -> httpx.Response:
+        headers: dict[str, str] = {"Accept": accept}
         if authorization:
             headers["Authorization"] = authorization
         elif require_auth:
@@ -61,14 +97,13 @@ class BackendApiClient:
         async with httpx.AsyncClient(timeout=30) as client:
             response = await client.request(method, url, headers=headers, json=json_body)
 
-        payload = self._decode_response(response)
         if response.status_code >= 400:
             if response.status_code == 401:
                 raise BackendSessionError(
                     "Invoicely backend session is expired or unauthorized. Reconnect the MCP server and generate a new code."
                 )
-            raise BackendApiError(response.status_code, payload)
-        return payload
+            raise BackendApiError(response.status_code, self._decode_response(response))
+        return response
 
     async def cron_request(self, path: str) -> Any:
         if not self._cron_secret:
